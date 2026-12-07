@@ -1,8 +1,10 @@
-#' fastperm: Fast, General Permutation Testing with Sensitivity Analysis
+#' fastperm: Fast Saddlepoint P-Values for Permutation Tests
 #'
-#' Fast permutation tests for arbitrary test statistics and as-if-randomized
-#' designs, with optional Rosenbaum-style sensitivity analysis over Gamma.
-#' See `docs/memo.md` for the design document. Methodology not yet implemented.
+#' Saddlepoint p-values for permutation tests of the sharp null hypothesis,
+#' for linear and quadratic statistics when treatment is permuted within
+#' strata or matched sets. Importance sampling for other statistics and
+#' Rosenbaum-style sensitivity analysis over Gamma are planned and not yet
+#' implemented. See `docs/memo.md` for the design document.
 #'
 #' @keywords internal
 "_PACKAGE"

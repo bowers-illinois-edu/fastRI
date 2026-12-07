@@ -1,15 +1,14 @@
 Package: fastperm
-Title: Fast, General Permutation Testing with Sensitivity Analysis
+Title: Fast Saddlepoint P-Values for Permutation Tests
 Version: 0.0.0.9001
 Authors@R:
     person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre"))
-Description: Provides fast, general-purpose permutation tests for arbitrary
-    test statistics and as-if-randomized designs, using saddlepoint approximation
-    and importance sampling via exponential tilting of the permutation measure.
-    Supports Rosenbaum-style sensitivity analysis over the Gamma bias parameter
-    with warm-starting across Gamma grids. Intended as a faster, more general
-    alternative to brute-force permutation for observational studies, matched
-    designs, and stratified experiments.
+Description: Computes p-values for permutation tests of the sharp null
+    hypothesis from saddlepoint approximations to the permutation distribution,
+    without drawing re-randomizations. Currently covers linear and quadratic
+    test statistics when treatment is permuted within strata or matched sets.
+    Importance sampling for other statistics and Rosenbaum-style sensitivity
+    analysis over the Gamma bias parameter are planned and not yet implemented.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -27,4 +26,4 @@ Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://bowers-illinois-edu.github.io/fastperm/, https://github.com/bowers-illinois-edu/fastperm
 BugReports: https://github.com/bowers-illinois-edu/fastperm/issues
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.0

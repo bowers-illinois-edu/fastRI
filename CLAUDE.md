@@ -14,6 +14,8 @@ Internally, the package is organized around a four-tier dispatch that routes eac
 
 The sibling paper and analysis repository is at `~/repos/fastperm-paper/`. That repo holds the paper, simulation scripts, and applied analyses built on top of this package.
 
+The paper's point changed in December 2026, and its `POINT.md` states it. `docs/memo.md` and the section "Architecture" below record the design of April 2026, when the paper was about one saddlepoint formula across Gamma. Treat both as that earlier design and not as decisions.
+
 ## Build System
 
 Standard R package tooling via `devtools`:
@@ -67,5 +69,6 @@ The historical session HANDOFF.md is in the paper repo at `~/repos/fastperm-pape
 
 - Do not implement methodology without Jake's go-ahead. Most of the planned methods are not built, and Jake will drive the research agenda deliberately. Ask before adding dependencies to Imports.
 - Pure R only for now. No `src/`, no Rcpp.
+- One package for now (Jake, 2026-12-06). Fast permutation tests and sensitivity analysis both stay in fastperm. Write sensitivity code in its own files, and have it call only exported functions, so that it can move to a separate package later. Under hidden bias of size Gamma, each unit's odds of treatment are multiplied by Gamma raised to that unit's value of the unobserved covariate, so the first sensitivity code needs the saddlepoint functions to accept one weight per unit. Add that as a new argument with a default of equal weights, so that the calls riposte makes keep working.
 - Keep `Imports` in DESCRIPTION empty until Jake makes the design decisions. `coin` goes in `Suggests` because it is the benchmark comparison. (`stats` was added to `Imports` 2026-06-25 for the saddlepoint core -- base R, the only addition.)
 - DOWNSTREAM DEPENDENCY: the `riposte` package (`~/repos/riposte`) calls `fastperm_spa_linear()`, `fastperm_linear_cgf()`, and `saddlepoint_tail()` by name for its fast unadjusted-Cauchy path. Do NOT change those names or signatures without updating riposte and the shared note in `~/repos/riposte/FASTPERM_INTEGRATION.md`. When the planned `perm_test()` front door is built, keep a stable entry point riposte can call.

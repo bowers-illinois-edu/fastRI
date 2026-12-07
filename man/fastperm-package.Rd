@@ -4,15 +4,18 @@
 \name{fastperm-package}
 \alias{fastperm}
 \alias{fastperm-package}
-\title{fastperm: Fast, General Permutation Testing with Sensitivity Analysis}
+\title{fastperm: Fast Saddlepoint P-Values for Permutation Tests}
 \description{
-Fast permutation tests for arbitrary test statistics and as-if-randomized
-designs, with optional Rosenbaum-style sensitivity analysis over Gamma.
-See \code{docs/memo.md} for the design document. Methodology not yet implemented.
+Saddlepoint p-values for permutation tests of the sharp null hypothesis,
+for linear and quadratic statistics when treatment is permuted within
+strata or matched sets. Importance sampling for other statistics and
+Rosenbaum-style sensitivity analysis over Gamma are planned and not yet
+implemented. See \code{docs/memo.md} for the design document.
 }
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://bowers-illinois-edu.github.io/fastperm/}
   \item \url{https://github.com/bowers-illinois-edu/fastperm}
   \item Report bugs at \url{https://github.com/bowers-illinois-edu/fastperm/issues}
 }

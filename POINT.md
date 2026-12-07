@@ -28,13 +28,19 @@ importance-sampling and Monte Carlo methods for other statistics, and
 `perm_test()`, the one function that would choose among these methods for the
 user, are planned and not built.
 
-The package is the software for the companion paper in
-`~/repos/fastperm-paper`, working title "A Saddlepoint Sensitivity Curve for
-Randomization Inference in Observational Studies," aimed at Biometrika. A
-reader of the paper should be able to apply its methods to their own data.
+The package has two purposes, and Jake decided on 2026-12-06 to keep both
+in one package for now. The first is fast permutation tests that other
+packages can call, as riposte does. The second is to be the software for
+the companion paper in `~/repos/fastperm-paper`. That paper is about
+sensitivity analysis for hidden bias in observational studies: for a
+p-value at or above the researcher's threshold as much as for one below it,
+and for any test statistic in matched, stratified, and cluster-randomized
+designs. A reader of the paper should be able to apply its methods to their
+own data. The paper has no title yet, and Jake will choose its venue after
+a first draft exists.
 
 Rosenbaum's packages for matched designs (sensitivitymv, senstrat, and
-others) compute p-values from a normal approximation. fastperm does not
+others) compute most of their p-values from a normal approximation. fastperm does not
 replace them where that approximation is accurate, such as for M-statistics
 in large matched-pair samples. His packages are also faster there. fastperm
 does not claim the saddlepoint is accurate when the statistic takes few
@@ -46,17 +52,27 @@ not estimate the size of effects.
 
 ## Future work
 
-Sensitivity analysis is an aim for later work. In an observational study the
-researcher would also choose Gamma: an unmeasured covariate could make one
-unit's odds of treatment as much as Gamma times another's within the same
-matched set. fastperm would report the largest p-value that hidden bias of
-that size could produce, as a curve over Gamma. Rosenbaum's packages compute
-that bound from a normal approximation, one Gamma at a time, and only for
-statistics that are a sum of one score per matched set or stratum. fastperm
-would compute it from a saddlepoint approximation instead. We aim to prove in
-the paper that the saddlepoint gives the whole curve as one formula in Gamma.
-`PLAN.md` in the paper repository lists that result as a theorem not yet
-proved.
+Sensitivity analysis is the subject of the companion paper, and the package
+has no code for it yet. In an observational study the researcher would also
+choose Gamma: an unmeasured covariate could make one unit's odds of
+treatment as much as Gamma times another's within the same matched set.
+When the p-value is below the researcher's threshold, fastperm would report
+the largest p-value that hidden bias of that size could produce. When the
+p-value is at or above the threshold, it would report the smallest. It
+would do both for any statistic the researcher writes, by enumerating or
+sampling assignments, by a saddlepoint approximation, or by a normal
+approximation. Most existing functions compute the largest p-value from a
+normal approximation, and only for statistics that are a sum of one score
+per matched set or stratum. Whether the paper proves that one saddlepoint
+formula gives the largest p-value at every Gamma is an open question in the
+paper's outline.
+
+The sensitivity code will sit in its own files and call only the functions
+that fastperm exports, so that it can move to a separate package later. We
+would split the package if the sensitivity code needs a dependency that the
+fast functions do not need, if its functions keep changing after other
+packages depend on the fast ones, or when the paper nears submission and we
+want its software under a name a reader would search for.
 
 Factorial, stepped-wedge, and regression-discontinuity designs are also
 future work.
