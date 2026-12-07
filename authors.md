@@ -9,12 +9,12 @@
 Source:
 [`DESCRIPTION`](https://github.com/bowers-illinois-edu/fastperm/blob/main/DESCRIPTION)
 
-Bowers J (2026). *fastperm: Fast, General Permutation Testing with
-Sensitivity Analysis*. R package version 0.0.0.9001,
+Bowers J (2026). *fastperm: Fast Saddlepoint P-Values for Permutation
+Tests*. R package version 0.0.0.9001,
 <https://bowers-illinois-edu.github.io/fastperm/>.
 
     @Manual{,
-      title = {fastperm: Fast, General Permutation Testing with Sensitivity Analysis},
+      title = {fastperm: Fast Saddlepoint P-Values for Permutation Tests},
       author = {Jake Bowers},
       year = {2026},
       note = {R package version 0.0.0.9001},
