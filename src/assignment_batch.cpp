@@ -129,7 +129,28 @@ void sample_block(int n, int k, int* pool, unsigned* words, Output output) {
 template<typename Output>
 void draw_columns(Output output, int n, int size, int blocks,
                   const int* widths, const int* counts, int* pool, unsigned* words,
-                  bool varies) {
+                  bool varies, int npairs) {
+  // Keep pair and other block offsets in the original sampling layout.
+  // The original sampler and studies without pairs need no extra storage.
+  int* pairs = nullptr;
+  int* others = nullptr;
+  int* offsets = nullptr;
+  if (npairs) {
+    pairs = reinterpret_cast<int*>(R_alloc(npairs, sizeof(int)));
+    others = reinterpret_cast<int*>(R_alloc(blocks - npairs, sizeof(int)));
+    offsets = reinterpret_cast<int*>(R_alloc(blocks - npairs, sizeof(int)));
+    int pair = 0, other = 0, offset = 0;
+    for (int b = 0; b < blocks; ++b) {
+      if (widths[b] == 2 && counts[b] == 1) {
+        pairs[pair++] = offset;
+      } else {
+        offsets[other] = offset;
+        others[other++] = b;
+      }
+      offset += widths[b];
+    }
+  }
+
   // Save R's random state before each interrupt check. No heap objects
   // with C++ destructors are live across a possible R interruption.
   const int interval = std::max(1, 1000000 / n);
@@ -143,10 +164,27 @@ void draw_columns(Output output, int n, int size, int blocks,
         GetRNGstate();
       }
     }
-    int offset = 0;
-    for (int b = 0; b < blocks; ++b) {
-      sample_block(widths[b], counts[b], pool, words, output.block(offset));
-      offset += widths[b];
+    if (npairs) {
+      // All 30-bit patterns are equally likely. Start fresh on each
+      // assignment so caller-selected batch sizes cannot affect the draws.
+      for (int start = 0; start < npairs; start += bits) {
+        unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
+        const int end = std::min(start + bits, npairs);
+        for (int i = start; i < end; ++i) {
+          output.write_pair(pairs[i], word & 1u);
+          word >>= 1;
+        }
+      }
+      for (int i = 0; i < blocks - npairs; ++i) {
+        const int b = others[i];
+        sample_block(widths[b], counts[b], pool, words, output.block(offsets[i]));
+      }
+    } else {
+      int offset = 0;
+      for (int b = 0; b < blocks; ++b) {
+        sample_block(widths[b], counts[b], pool, words, output.block(offset));
+        offset += widths[b];
+      }
     }
     output.finish(n);
   }
@@ -154,10 +192,9 @@ void draw_columns(Output output, int n, int size, int blocks,
     PutRNGstate();
   }
 }
-}  // namespace
 
-SEXP assignment_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
-                      SEXP integer_storage, SEXP scores) {
+SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
+                  SEXP integer_storage, SEXP scores, bool group_pairs) {
   if (TYPEOF(widths) != INTSXP || TYPEOF(counts) != INTSXP ||
       XLENGTH(widths) != XLENGTH(counts) || XLENGTH(widths) > INT_MAX) {
     Rf_error("Invalid block dimensions");
@@ -167,7 +204,7 @@ SEXP assignment_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
   if (blocks < 1 || size < 1 || (row_ids == R_NilValue && blocks != 1)) {
     Rf_error("Invalid assignment dimensions");
   }
-  int n = 0, pool_size = 0, word_count = 0;
+  int n = 0, pool_size = 0, word_count = 0, npairs = 0;
   bool varies = false;
   for (int b = 0; b < blocks; ++b) {
     const int width = INTEGER(widths)[b], k = INTEGER(counts)[b];
@@ -177,6 +214,10 @@ SEXP assignment_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
     n += width;
     if (k > 0 && k < width) {
       varies = true;
+      // A block of two with fixed treatment must consume no random bits.
+      if (group_pairs && width == 2) {
+        ++npairs;
+      }
       if (width > limit && k == width - k) {
         word_count = std::max(word_count, 1 + (width - 1) / bits);
       } else if (width > limit) {
@@ -214,7 +255,7 @@ SEXP assignment_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
     SEXP result = PROTECT(Rf_allocMatrix(REALSXP, size, count));
     Sums output{REAL(scores), totals, REAL(result), count, size};
     draw_columns(output, n, size, blocks, INTEGER(widths), INTEGER(counts),
-                 pool, words, varies);
+                 pool, words, varies, npairs);
     UNPROTECT(1);
     return result;
   }
@@ -222,11 +263,22 @@ SEXP assignment_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
   SEXP result = PROTECT(Rf_allocMatrix(integers ? INTSXP : REALSXP, n, size));
   if (integers) {
     draw_columns(Block<int>{INTEGER(result), rows}, n, size, blocks, INTEGER(widths),
-                 INTEGER(counts), pool, words, varies);
+                 INTEGER(counts), pool, words, varies, npairs);
   } else {
     draw_columns(Block<double>{REAL(result), rows}, n, size, blocks, INTEGER(widths),
-                 INTEGER(counts), pool, words, varies);
+                 INTEGER(counts), pool, words, varies, npairs);
   }
   UNPROTECT(1);
   return result;
+}
+}  // namespace
+
+SEXP assignment_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
+                      SEXP integers, SEXP scores) {
+  return sample_batch(rows, widths, counts, columns, integers, scores, false);
+}
+
+SEXP pair_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
+                SEXP integers, SEXP scores) {
+  return sample_batch(rows, widths, counts, columns, integers, scores, true);
 }

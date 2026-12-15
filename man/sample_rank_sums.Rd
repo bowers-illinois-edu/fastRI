@@ -4,7 +4,7 @@
 \alias{sample_rank_sums}
 \title{Sample treated rank sums under complete or blocked randomization}
 \usage{
-sample_rank_sums(scores, treatment, nperm, strata = NULL)
+sample_rank_sums(scores, treatment, nperm, strata = NULL, sampler = "cpp")
 }
 \arguments{
 \item{scores}{A plain numeric vector or matrix of finite whole numbers.
@@ -19,6 +19,10 @@ nonnegative whole number no larger than \code{.Machine$integer.max}.}
 
 \item{strata}{Optional vector of nonmissing block labels, one per unit.
 The default \code{NULL} specifies complete randomization.}
+
+\item{sampler}{Use \code{"cpp"} (default) for the original C++ draws or
+\code{"cpp_pairs"} to draw up to 30 matched pairs per random integer.
+Both methods keep the treated count fixed within each stratum.}
 }
 \value{
 A numeric matrix with \code{nperm} rows and one column per score,
@@ -37,10 +41,14 @@ within each block, holding the observed treated count fixed there.
 The sampler never inserts the observed assignment. It keeps that
 assignment each time it occurs by chance. The caller computes p-values.
 
-For the same seed, design and scores, the result agrees with applying
-\code{crossprod(Z, scores)} to the assignment columns \code{Z} from
-\code{\link[=complete_randomization_batches]{complete_randomization_batches()}} or \code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}}
-with \code{sampler = "cpp"}. Use R's default \code{sample.kind = "Rejection"}.
+With the same seed, design and C++ sampler, the result agrees with
+\code{crossprod(Z, scores)} for assignment columns \code{Z} drawn with
+\code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}}. The default also agrees with
+\code{\link[=complete_randomization_batches]{complete_randomization_batches()}} using \code{sampler = "cpp"} for a
+single stratum. With \code{"cpp_pairs"}, the sampler draws all pairs with
+one treated member first. The draws can differ for a given seed.
+Without such pairs the two samplers give identical draws. Use R's
+default \code{sample.kind = "Rejection"}.
 To limit memory, split the draws across calls. Their order stays the
 same if you make no other random draws between calls.
 

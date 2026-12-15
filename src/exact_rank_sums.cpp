@@ -9,6 +9,7 @@
 #include <R_ext/Utils.h>
 
 SEXP assignment_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP pair_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 namespace {
 
@@ -104,6 +105,7 @@ SEXP exact_sums(SEXP scores, SEXP treated, SEXP assignments) {
 
 const R_CallMethodDef methods[] = {
   {"C_assignment_batch", reinterpret_cast<DL_FUNC>(&assignment_batch), 6},
+  {"C_pair_batch", reinterpret_cast<DL_FUNC>(&pair_batch), 6},
   {"C_exact_rank_sums", reinterpret_cast<DL_FUNC>(&exact_sums), 3},
   {nullptr, nullptr, 0}
 };

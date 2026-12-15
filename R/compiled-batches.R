@@ -1,13 +1,24 @@
-check_sampler <- function(sampler) {
+check_sampler <- function(sampler, choices = c("R", "cpp")) {
   if (!is.character(sampler) || length(sampler) != 1L ||
-      !sampler %in% c("R", "cpp")) {
-    stop("`sampler` must be \"R\" or \"cpp\".", call. = FALSE)
+      !sampler %in% choices) {
+    stop("`sampler` must be one of ", paste(choices, collapse = ", "),
+         ".", call. = FALSE)
   }
+}
+
+# Use the registered symbols directly for assignments and sums. Looking
+# them up at draw time also lets a saved generator resume in a new session.
+compiled_draw <- function(sampler, rows, widths, counts, size, integers, scores) {
+  if (sampler == "cpp_pairs") {
+    return(.Call(C_pair_batch, rows, widths, counts, size, integers, scores))
+  }
+  .Call(C_assignment_batch, rows, widths, counts, size, integers, scores)
 }
 
 # Prepare the block layout once, including fixed blocks. With a single
 # block the rows already occur in order and we need no index vector.
-compiled_batches <- function(rows, widths, counts, nperm, batch_size, storage) {
+compiled_batches <- function(rows, widths, counts, nperm, batch_size, storage,
+                             sampler = "cpp") {
   n <- sum(widths)
   if (n > .Machine$integer.max) {
     stop("Too many units for an R matrix.", call. = FALSE)
@@ -31,8 +42,8 @@ compiled_batches <- function(rows, widths, counts, nperm, batch_size, storage) {
     # The user can change the sampling method between calls. The legacy
     # Rounding method need not give all subset numbers equal probability.
     check_sampling_method(varies)
-    result <- .Call(C_assignment_batch, rows, widths, counts, as.integer(size),
-                    storage == "integer", NULL)
+    result <- compiled_draw(sampler, rows, widths, counts, as.integer(size),
+                            storage == "integer", NULL)
     remaining <<- remaining - size
     result
   }

@@ -16,8 +16,11 @@ complete or blocked randomization and enumerate them under complete
 randomization. They can draw and replay assignments in batches for
 other test statistics. They can also obtain saddlepoint p-values
 for linear and quadratic statistics under within-stratum permutation.
-For Monte Carlo tests, both generators accept `sampler = "cpp"`.
-The default `sampler = "R"` preserves the draws of existing scripts.
+Both assignment generators default to `sampler = "R"`.
+For C++ draws, both accept `sampler = "cpp"`, the default for
+`sample_rank_sums()`. For studies with matched pairs, use
+`sampler = "cpp_pairs"` in `blocked_randomization_batches()`
+or `sample_rank_sums()`.
 
 See [the permutation memo](docs/permutations.md) for examples of
 enumeration, sampling, memory use and ties in the upper tail.
@@ -57,17 +60,18 @@ p-value without being restricted to Rosenbaum's templates.
 ## Usage
 
 For a blocked experiment we can draw 10,000 assignments in batches.
-The following example uses two pairs. We keep the observed treated
-count fixed in each pair and count ties in the upper tail.
+Here we treat one unit in a pair and two in a triple. We keep
+these counts fixed and include ties in the upper tail.
 
 ```r
 library(fastRI)
 set.seed(701)
-z <- c(1, 0, 0, 1)
-y <- c(10, 0, 0, 1)
+z <- c(1, 0, 1, 0, 1)
+block <- c(1, 1, 2, 2, 2)
+y <- c(2, 1, 1, 2, 3)
 draw <- blocked_randomization_batches(
-  z, strata = c(1, 1, 2, 2), nperm = 10000, batch_size = 1000,
-  sampler = "cpp"
+  z, strata = block, nperm = 10000, batch_size = 1000,
+  sampler = "cpp_pairs"
 )
 observed <- drop(crossprod(y, z))
 hits <- 0
@@ -79,11 +83,26 @@ repeat {
 (1 + hits) / 10001
 ```
 
+With whole-number scores we can compute the same sums without
+storing any assignments. We reset the seed and use the same sampler
+to reproduce the draws.
+
+```r
+set.seed(701)
+sums <- sample_rank_sums(y, z, 10000, strata = block, sampler = "cpp_pairs")
+stopifnot(sum(sums >= observed) == hits)
+(1 + sum(sums >= observed)) / 10001
+```
+
+With `"cpp_pairs"` we use one random integer for up to 30 pairs
+with one treated member each. We draw treatment for these pairs
+first. We use the usual C++ method for all other strata.
+
 For complete randomization use
 `complete_randomization_batches(n, m, nperm, sampler = "cpp")`.
 Changing the sampler can change the assignments for a given seed.
 Changing the batch size preserves them. See [the comparison of
-both samplers](docs/cpp-samplers.md).
+R and C++ draws](docs/cpp-samplers.md).
 
 For a small completely randomized experiment, we can compute several
 rank sums on exactly the same assignments. In this example we treated

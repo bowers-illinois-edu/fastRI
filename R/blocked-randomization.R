@@ -13,16 +13,17 @@ blocked_randomization_batches <- function(treatment, strata, nperm,
   }
   check_batch_size(batch_size)
   check_storage(storage)
-  check_sampler(sampler)
-  if (length(blocks) == 1L) {
+  check_sampler(sampler, c("R", "cpp", "cpp_pairs"))
+  # Even one matched pair uses a fresh 30-bit integer with cpp_pairs.
+  if (length(blocks) == 1L && sampler != "cpp_pairs") {
     return(complete_randomization_batches(n, sum(treatment), nperm, batch_size,
                                           storage, sampler))
   }
 
   counts <- vapply(blocks, function(rows) { sum(treatment[rows]) }, numeric(1))
-  if (sampler == "cpp") {
+  if (sampler != "R") {
     return(compiled_batches(unlist(blocks, use.names = FALSE), lengths(blocks),
-                            counts, nperm, batch_size, storage))
+                            counts, nperm, batch_size, storage, sampler))
   }
   # Fixed blocks keep their observed labels and consume no random numbers.
   varies <- counts > 0 & counts < lengths(blocks)

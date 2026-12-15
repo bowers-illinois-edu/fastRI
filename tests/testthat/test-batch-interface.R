@@ -164,3 +164,27 @@ test_that("invalid requests consume no assignments or random numbers", {
   expect_error(complete_randomization_batches(4, 2, 7, storage = "raw"), "storage")
   expect_error(blocked_randomization_batches(c(1, 0), 1:2, 7, storage = "raw"), "storage")
 })
+
+test_that("saved C++ generators resume with the same draws and RNG state", {
+  # Saving a generator should preserve its position, even though R
+  # cannot save the address of a compiled function for a later session.
+  z <- c(1, 0, 1, 0, 0, 1, 1)
+  block <- c(1, 2, 2, 1, 3, 3, 2)
+  for (method in c("cpp", "cpp_pairs")) {
+    set.seed(708)
+    draw <- blocked_randomization_batches(z, block, 7, 5, sampler = method)
+    expect_identical(ncol(draw(3)), 3L)
+    resumed <- unserialize(serialize(draw, NULL))
+
+    # The random state belongs to the R session. Restore it separately.
+    set.seed(709)
+    expected <- draw()
+    state <- .GlobalEnv$.Random.seed
+    set.seed(709)
+    actual <- resumed()
+    expect_identical(ncol(actual), 4L)
+    expect_identical(actual, expected)
+    expect_identical(.GlobalEnv$.Random.seed, state)
+    expect_null(resumed())
+  }
+})

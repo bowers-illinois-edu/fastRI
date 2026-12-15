@@ -39,7 +39,7 @@ check_storage <- function(storage) {
 #' the observed assignment nor exclude it. With the same seed and sampler,
 #' changing storage or splitting requests preserves the draws in order
 #' if you make no other random draws between requests.
-#' The two samplers can give different draws for the same seed.
+#' Changing the sampler can give different draws for the same seed.
 #'
 #' With `sampler = "cpp"`, blocks of up to 56 units use one uniform
 #' choice among numbered subsets. In larger blocks with half treated,
@@ -47,6 +47,15 @@ check_storage <- function(storage) {
 #' from the larger group until the two groups have equal size. In other
 #' large blocks we select treated units without replacement. Complete
 #' randomization uses the same rules with a single block.
+#'
+#' For blocked randomization, `sampler = "cpp_pairs"` first draws treatment
+#' for pairs with one treated member, in block order. Each bit of a
+#' uniform 30-bit integer selects one member of a different pair. The
+#' sampler discards unused bits at the end of each assignment. It uses
+#' the `"cpp"` method for the other blocks, in their original block order.
+#' Without pairs with one treated member the two C++ samplers give
+#' identical draws. Use the same C++ sampler in [sample_rank_sums()]
+#' to compute treated sums on those draws.
 #'
 #' Use `assignment_batches()` to replay supplied columns in order with their
 #' original storage, labels and repetitions. Replay uses no random numbers.
@@ -60,8 +69,9 @@ check_storage <- function(storage) {
 #' @param nperm Total number of assignments to draw.
 #' @param storage Return zeros and ones as `"double"` (default) or `"integer"`.
 #' @param sampler Use `"R"` (default) for the original draws or `"cpp"` for
-#'   the compiled sampler. The compiled sampler requires R's default
-#'   `RNGkind(sample.kind = "Rejection")` for random draws.
+#'   C++ draws. For [blocked_randomization_batches()] you can also use
+#'   `"cpp_pairs"` for studies with matched pairs. Both C++ samplers
+#'   require R's default `RNGkind(sample.kind = "Rejection")` for random draws.
 #' @param treatment Vector of observed treatment indicators (zero or one).
 #' @param strata One nonmissing block label per unit.
 #' @return A function `draw(k = batch_size)`. For a positive whole number
@@ -79,6 +89,16 @@ check_storage <- function(storage) {
 #' paired <- blocked_randomization_batches(c(1, 0, 1, 0), c(1, 1, 2, 2),
 #'                                         nperm = 4, sampler = "cpp")
 #' paired()
+#'
+#' # One treated in a pair and two treated in a triple.
+#' z <- c(1, 0, 1, 0, 1)
+#' block <- c(1, 1, 2, 2, 2)
+#' set.seed(702)
+#' draw <- blocked_randomization_batches(z, block, 10, sampler = "cpp_pairs")
+#' Z <- draw()
+#' set.seed(702)
+#' sums <- sample_rank_sums(1:5, z, 10, block, sampler = "cpp_pairs")
+#' stopifnot(identical(sums, crossprod(Z, 1:5)))
 #'
 #' z <- c(1, 0, 0, 1)
 #' draw <- blocked_randomization_batches(z, c(1, 1, 2, 2), 10, storage = "integer")

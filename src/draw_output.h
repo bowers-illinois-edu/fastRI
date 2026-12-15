@@ -21,6 +21,11 @@ struct Block {
     column += n;
   }
 
+  void write_pair(int offset, unsigned second) const {
+    set(offset, 1u - second);
+    set(offset + 1, second);
+  }
+
   void set(int i, unsigned value) const {
     column[rows ? rows[i] - 1 : i] = value;
   }
@@ -43,6 +48,11 @@ struct Sums {
 
   Sums block(int offset) const {
     return {scores + R_xlen_t(offset) * count, totals, result, count, draws};
+  }
+
+  void write_pair(int offset, unsigned second) const {
+    // Only the treated member contributes, for every score column.
+    set(offset + second, 1u);
   }
 
   void set(int i, unsigned value) const {

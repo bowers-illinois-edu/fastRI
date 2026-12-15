@@ -13,6 +13,9 @@
 #'   nonnegative whole number no larger than `.Machine$integer.max`.
 #' @param strata Optional vector of nonmissing block labels, one per unit.
 #'   The default `NULL` specifies complete randomization.
+#' @param sampler Use `"cpp"` (default) for the original C++ draws or
+#'   `"cpp_pairs"` to draw up to 30 matched pairs per random integer.
+#'   Both methods keep the treated count fixed within each stratum.
 #' @return A numeric matrix with `nperm` rows and one column per score,
 #'   retaining the column names. A vector gives one column. Each row
 #'   contains the treated sums for one draw, including any repeats.
@@ -23,10 +26,14 @@
 #' The sampler never inserts the observed assignment. It keeps that
 #' assignment each time it occurs by chance. The caller computes p-values.
 #'
-#' For the same seed, design and scores, the result agrees with applying
-#' `crossprod(Z, scores)` to the assignment columns `Z` from
-#' [complete_randomization_batches()] or [blocked_randomization_batches()]
-#' with `sampler = "cpp"`. Use R's default `sample.kind = "Rejection"`.
+#' With the same seed, design and C++ sampler, the result agrees with
+#' `crossprod(Z, scores)` for assignment columns `Z` drawn with
+#' [blocked_randomization_batches()]. The default also agrees with
+#' [complete_randomization_batches()] using `sampler = "cpp"` for a
+#' single stratum. With `"cpp_pairs"`, the sampler draws all pairs with
+#' one treated member first. The draws can differ for a given seed.
+#' Without such pairs the two samplers give identical draws. Use R's
+#' default `sample.kind = "Rejection"`.
 #' To limit memory, split the draws across calls. Their order stays the
 #' same if you make no other random draws between calls.
 #'
@@ -57,7 +64,9 @@
 #' joint <- sample_rank_sums(scores, z, nperm = 10000, strata = block)
 #' table(joint[, "rank"], joint[, "top"])
 #' @export
-sample_rank_sums <- function(scores, treatment, nperm, strata = NULL) {
+sample_rank_sums <- function(scores, treatment, nperm, strata = NULL,
+                             sampler = "cpp") {
+  check_sampler(sampler, c("cpp", "cpp_pairs"))
   n <- length(treatment)
   if (!is_count(nperm) || nperm > .Machine$integer.max) {
     stop("`nperm` must be a nonnegative whole number of matrix rows.", call. = FALSE)
@@ -88,8 +97,8 @@ sample_rank_sums <- function(scores, treatment, nperm, strata = NULL) {
   # looking up the unit's original row for each of the nperm draws.
   rows <- if (length(blocks) == 1L) { NULL } else { unlist(blocks, use.names = FALSE) }
   ordered <- if (is.null(rows)) { scores } else { scores[rows, , drop = FALSE] }
-  sums <- .Call(C_assignment_batch, rows, widths, as.integer(counts),
-                as.integer(nperm), FALSE, t(ordered))
+  sums <- compiled_draw(sampler, rows, widths, as.integer(counts),
+                        as.integer(nperm), FALSE, t(ordered))
   colnames(sums) <- colnames(scores)
   sums
 }
