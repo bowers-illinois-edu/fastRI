@@ -16,9 +16,9 @@ approximate permutation p-values without drawing assignments.
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://bowers-illinois-edu.github.io/fastperm/}
-  \item \url{https://github.com/bowers-illinois-edu/fastperm}
-  \item Report bugs at \url{https://github.com/bowers-illinois-edu/fastperm/issues}
+  \item \url{https://bowers-illinois-edu.github.io/fastRI/}
+  \item \url{https://github.com/bowers-illinois-edu/fastRI}
+  \item Report bugs at \url{https://github.com/bowers-illinois-edu/fastRI/issues}
 }
 
 }

@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-`fastRI` (local checkout `~/repos/fastRI`, GitHub repository `bowers-illinois-edu/fastperm`) is an R package for fast, general-purpose permutation testing with optional Rosenbaum-style sensitivity analysis over the Gamma bias parameter. The design generalizes Rosenbaum's sensitivity-analysis framework: a user supplies a test statistic, a design (permutation null), and optionally a Gamma, and the package returns a p-value without being locked into Rosenbaum's specific test-statistic/design templates.
+`fastRI` (local checkout `~/repos/fastRI`, GitHub repository `bowers-illinois-edu/fastRI`) is an R package for fast, general-purpose permutation testing with optional Rosenbaum-style sensitivity analysis over the Gamma bias parameter. The design generalizes Rosenbaum's sensitivity-analysis framework: a user supplies a test statistic, a design (permutation null), and optionally a Gamma, and the package returns a p-value without being locked into Rosenbaum's specific test-statistic/design templates.
 
 Internally, the package is organized around a four-tier dispatch that routes each call to the fastest method that is accurate for the user's combination of design, test statistic, and Gamma. The package is in early development: Tier 1 (the saddlepoint, for linear and quadratic statistics under within-stratum permutation) is implemented, and Tiers 0, 2, and 3 and the Gamma sensitivity code are not. The full design document is at `docs/memo.md`, and the companion paper/analysis repo is at `~/repos/fastperm-paper/`.
 
@@ -29,7 +29,7 @@ Rscript -e 'devtools::check()'
 
 GitHub Actions runs `R CMD check` on the standard matrix via `.github/workflows/R-CMD-check.yaml`.
 
-The pkgdown site (`make site`) builds into `pkgdown-site/`, not pkgdown's default `docs/`, because `docs/` holds the design memo. `.github/workflows/pkgdown.yaml` builds it on every push to main and publishes it to the `gh-pages` branch, served at https://bowers-illinois-edu.github.io/fastperm/.
+The pkgdown site (`make site`) builds into `pkgdown-site/`, not pkgdown's default `docs/`, because `docs/` holds the design memo. `.github/workflows/pkgdown.yaml` builds it on every push to main and publishes it to the `gh-pages` branch, served at https://bowers-illinois-edu.github.io/fastRI/.
 
 ## Code Style
 

@@ -32,6 +32,6 @@ Suggests:
     CompQuadForm
 Config/testthat/edition: 3
 VignetteBuilder: knitr
-URL: https://bowers-illinois-edu.github.io/fastperm/, https://github.com/bowers-illinois-edu/fastperm
-BugReports: https://github.com/bowers-illinois-edu/fastperm/issues
+URL: https://bowers-illinois-edu.github.io/fastRI/, https://github.com/bowers-illinois-edu/fastRI
+BugReports: https://github.com/bowers-illinois-edu/fastRI/issues
 Config/roxygen2/version: 8.1.0
