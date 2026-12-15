@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(fastperm)
+library(fastRI)
 
-test_check("fastperm")
+test_check("fastRI")

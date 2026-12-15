@@ -1,4 +1,8 @@
-# fastperm
+# fastRI
+
+We renamed the R package from `fastperm` to `fastRI` (fast randomization
+inference). Existing functions keep their original names. For example,
+use `fastRI::fastperm_spa_linear()`.
 
 Fast, general-purpose permutation tests for arbitrary test statistics and
 as-if-randomized designs. The long-term aim includes Rosenbaum-style
@@ -7,16 +11,26 @@ built today.
 
 ## Status
 
-Version 0.0.0.9001. **Tier 1 (saddlepoint) is implemented for linear and
-quadratic statistics under within-stratum permutation. Tiers 0, 2, and 3 are
-not, and neither is any Gamma / sensitivity-analysis code.** The package
-installs, exports five functions, and carries six test files and a
-mathematical vignette.
+Version 0.0.0.9005. Researchers can sample treated rank sums under
+complete or blocked randomization and enumerate them under complete
+randomization. They can draw and replay assignments in batches for
+other test statistics. They can also obtain saddlepoint p-values
+for linear and quadratic statistics under within-stratum permutation.
+For Monte Carlo tests, both generators accept `sampler = "cpp"`.
+The default `sampler = "R"` preserves the draws of existing scripts.
 
-Implemented and exported:
+See [the permutation memo](docs/permutations.md) for examples of
+enumeration, sampling, memory use and ties in the upper tail.
+We credit the people behind the algorithms, code and comparisons in
+[Whose work are we building on?](docs/credits.md).
 
 | Function | What it does |
 |---|---|
+| `exact_rank_sums()` | Return treated sums for every assignment under complete randomization |
+| `sample_rank_sums()` | Compute several treated sums on the same random draws in C++ |
+| `complete_randomization_batches()` | Draw a uniform subset of a fixed size for each assignment |
+| `blocked_randomization_batches()` | Draw independently within blocks at the observed treated counts |
+| `assignment_batches()` | Replay columns of a supplied matrix in order, including repeats |
 | `fastperm_linear_cgf()` | Exact CGF of a linear statistic under the within-stratum permutation null |
 | `fastperm_linear_cgf_mv()` | Joint CGF of a vector of linear statistics under the same null |
 | `saddlepoint_tail()` | Saddlepoint tail probability of a linear statistic |
@@ -42,7 +56,72 @@ p-value without being restricted to Rosenbaum's templates.
 
 ## Usage
 
+For a blocked experiment we can draw 10,000 assignments in batches.
+The following example uses two pairs. We keep the observed treated
+count fixed in each pair and count ties in the upper tail.
+
 ```r
+library(fastRI)
+set.seed(701)
+z <- c(1, 0, 0, 1)
+y <- c(10, 0, 0, 1)
+draw <- blocked_randomization_batches(
+  z, strata = c(1, 1, 2, 2), nperm = 10000, batch_size = 1000,
+  sampler = "cpp"
+)
+observed <- drop(crossprod(y, z))
+hits <- 0
+repeat {
+  Z <- draw()
+  if (is.null(Z)) { break }
+  hits <- hits + sum(crossprod(y, Z) >= observed)
+}
+(1 + hits) / 10001
+```
+
+For complete randomization use
+`complete_randomization_batches(n, m, nperm, sampler = "cpp")`.
+Changing the sampler can change the assignments for a given seed.
+Changing the batch size preserves them. See [the comparison of
+both samplers](docs/cpp-samplers.md).
+
+For a small completely randomized experiment, we can compute several
+rank sums on exactly the same assignments. In this example we treated
+ranks 1 and 6. We include ties in each upper tail.
+
+```r
+library(fastRI)
+r <- 1:6
+scores <- cbind(Wilcoxon = r, Stephenson = choose(r - 1, 2))
+observed <- colSums(scores[c(1, 6), ])
+sums <- exact_rank_sums(scores, m = 2)
+colMeans(sweep(sums, 2, observed, ">="))
+# Wilcoxon  Stephenson
+# 0.6000000  0.3333333
+```
+
+Each row of `sums` represents one assignment. We use whole-number
+scores so that we can add and subtract them without losing ties.
+By default the enumeration can contain up to one million numbers.
+For larger designs we can use `sample_rank_sums()` to compute the
+sums as we draw treatment. Here we sample from the same design as
+above so we can compare the Monte Carlo and exact p-values.
+
+```r
+set.seed(901)
+z <- c(1, 0, 0, 0, 0, 1)
+draws <- sample_rank_sums(scores, z, nperm = 10000)
+hits <- colSums(sweep(draws, 2, observed, ">="))
+(1 + hits) / (1 + nrow(draws))
+```
+
+We add the observation once and keep every random recurrence.
+For [blocked designs](docs/public-rank-sums.md), supply `strata` to
+hold the observed treated count fixed within each block.
+
+```r
+library(fastRI)
+
 # Saddlepoint permutation p-value for a linear statistic, 8 matched pairs.
 y      <- c(14.1, 16.0, 7.4, 15.3, 4.3, 11.5, 7.6, 10.9,
             9.5, 15.7, 7.5, 11.9, 12.2, 7.9, 13.4, 13.4)
@@ -107,11 +186,16 @@ is perfectly well behaved and the approximation is still wrong.
 
 ## Installation
 
+From the root of a checkout with `Package: fastRI` in `DESCRIPTION`, run
+
 ```r
-remotes::install_github("bowers-illinois-edu/fastperm")
+remotes::install_local(".")
 ```
 
-Installs from source with no compiled code.
+Building from source requires a C++ compiler. The package includes
+Daniel Steinberg's [revdoor](https://github.com/dstein64/revdoor)
+header with its MIT license. The compiled functions use R's native
+interface and require no additional R package.
 
 ## Related
 

@@ -1,12 +1,20 @@
-Package: fastperm
-Title: Fast Saddlepoint P-Values for Permutation Tests
-Version: 0.0.0.9001
-Authors@R:
-    person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre"))
+Package: fastRI
+Title: Fast Randomization Inference
+Version: 0.0.0.9005
+Authors@R: c(
+    person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre")),
+    person("Daniel", "Steinberg", role = c("ctb", "cph"),
+           comment = "Author of the included revdoor.hpp library"))
 Description: Computes p-values for permutation tests of the sharp null
     hypothesis from saddlepoint approximations to the permutation distribution,
     without drawing re-randomizations. Currently covers linear and quadratic
     test statistics when treatment is permuted within strata or matched sets.
+    Draws treatment assignments under complete or blocked randomization
+    with R or C++ and replays supplied assignments in batches for
+    user-defined statistics.
+    Computes several treated rank sums on the same draws in C++ without
+    storing the assignment matrix. Enumerates exact joint distributions
+    of whole-number rank sums under complete randomization.
     Importance sampling for other statistics and Rosenbaum-style sensitivity
     analysis over the Gamma bias parameter are planned and not yet implemented.
 License: MIT + file LICENSE

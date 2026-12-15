@@ -9,3 +9,8 @@
 
 # pkgdown output (built locally by `make site`, published by GitHub Actions)
 /pkgdown-site/
+/src/*.o
+/src/*.so
+/src/*.dll
+/src/*.dylib
+/src/symbols.rds

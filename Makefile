@@ -1,8 +1,7 @@
-# fastperm --- common package tasks. Run `make` (or `make help`) for the list.
+# fastRI --- common package tasks. Run `make` (or `make help`) for the list.
 # Everything routes through devtools so the whole dependency graph is one tool.
 # Slow simulations, if any, run only when NOT_CRAN=true, which the relevant
-# targets set for you. fastperm is pure R --- there is no src/ to compile, so
-# the clean target removes only R build artifacts and the local pkgdown site.
+# targets set for you. Installing fastRI requires a C++ compiler.
 # The site builds into pkgdown-site/ (git-ignored), not docs/, because docs/
 # holds the design memo; GitHub Actions publishes the site from main.
 
@@ -33,7 +32,7 @@ check: document ## R CMD check via devtools (the gate before a change is done)
 build: document ## Build the source tarball
 	$(RSCRIPT) -e 'devtools::build()'
 
-install: document ## Install fastperm into the local library
+install: document ## Install fastRI into the local library
 	$(RSCRIPT) -e 'devtools::install(upgrade=FALSE)'
 
 site: ## Build the pkgdown site into pkgdown-site/ (needs pkgdown)
