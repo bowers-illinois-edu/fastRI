@@ -2,8 +2,8 @@
 #
 # diagnostics = TRUE reports p.value, storage ("array" or "map") and
 # array_bytes, the combined capacity in bytes of both probability arrays.
-# The proposed prototype has no additional indexing buffers. Check
-# allocation order separately during C++ review.
+# The full span still determines eligibility. We report the bytes
+# actually allocated for the requested tail.
 # The default call must still return just the probability.
 
 test_that("the array fits the two rank cases where coin was faster", {
@@ -14,15 +14,19 @@ test_that("the array fits the two rank cases where coin was faster", {
     expect_equal(result$p.value, .exact_linear_tail(1:64, z), tolerance = 1e-12)
     expect_gt(result$array_bytes, 0)
     expect_lte(result$array_bytes, 2^21)
-    # A budget just below the required space must preserve the p-value
-    # by using the original method. At equality the same array fits.
+    # The original tables covered 0 through the largest sum. Keep
+    # that boundary even though the two smaller tables use less.
+    per_column <- 2 * 33 * .Machine$sizeof.longdouble
+    original <- (sum(33:64) + 1) * per_column
+    allocated <- (sum(33:64) - sum(selected) + 1) * per_column
+    expect_equal(result$array_bytes, allocated, tolerance = 0)
     for (delta in c(-1, 0)) {
-      budget <- result$array_bytes + delta
+      budget <- original + delta
       fit <- .exact_linear_tail(1:64, z, diagnostics = TRUE,
                                 max_array_bytes = budget)
       expected <- if (delta < 0) { "map" } else { "array" }
       expect_identical(fit$storage, expected)
-      expect_equal(fit$array_bytes, if (delta < 0) { 0 } else { budget },
+      expect_equal(fit$array_bytes, if (delta < 0) { 0 } else { allocated },
                    tolerance = 0)
       expect_equal(fit$p.value, .exact_linear_tail(1:64, z), tolerance = 1e-12)
     }
@@ -41,7 +45,9 @@ test_that("the byte limit includes both probability tables", {
     short <- .exact_linear_tail(1:4, z, lower.tail = lower, diagnostics = TRUE,
                                 max_array_bytes = required - 1)
     expect_identical(fits$storage, "array")
-    expect_equal(fits$array_bytes, required, tolerance = 0)
+    # The observation is two from either extreme. Keep losses 0:2.
+    expect_equal(fits$array_bytes, 2 * 3 * 3 * .Machine$sizeof.longdouble,
+                 tolerance = 0)
     expect_identical(short$storage, "map")
     expect_equal(short$array_bytes, 0, tolerance = 0)
     # Sums are 3, 4, 5, 5, 6, 7. Both inclusive tails at 5 contain four.
@@ -121,7 +127,9 @@ test_that("one extra column crosses the default two MiB limit", {
     result <- .exact_linear_tail(y, z, diagnostics = TRUE)
     expected <- if (extra == 0) { "array" } else { "map" }
     expect_identical(result$storage, expected)
-    bytes <- if (extra == 0) { columns * column_bytes } else { 0 }
+    # The observed sum is 10. We can omit ten columns only after
+    # deciding that the original arrays would have fit.
+    bytes <- if (extra == 0) { (columns - 10) * column_bytes } else { 0 }
     expect_equal(result$array_bytes, bytes, tolerance = 0)
     expect_equal(result$p.value, mean(combn(y, 3, sum) >= 2 + 3 + 5),
                  tolerance = 1e-12)

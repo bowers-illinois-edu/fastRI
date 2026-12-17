@@ -1,0 +1,4 @@
+"host","rule","gap","bytes","ratio"
+"laptop","size",0,Inf,4
+"laptop","gap",256,0,0
+"laptop","both",256,524288,4

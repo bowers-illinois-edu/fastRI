@@ -1,0 +1,4 @@
+"host","rule","gap","bytes","ratio"
+"koelsch","size",0,Inf,4
+"koelsch","gap",256,0,0
+"koelsch","both",256,1048576,4

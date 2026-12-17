@@ -13,7 +13,7 @@
 namespace {
 
 using Probability = long double;
-enum class Failure { limit, interrupted, allocation };
+enum class Failure { limit, interrupted, allocation, bounds };
 
 struct Layout {
   int rows = 1;
@@ -31,14 +31,19 @@ struct Layout {
     }
   }
 
-  int fit(int budget) {
+  int fit(int budget, double distance) {
     // Divide first. Even the span of two legal scores can exceed INT_MAX.
     // The two arrays are allocated only after this check succeeds.
     const int capacity = budget / (2 * sizeof(Probability)) / rows;
-    if (high - low >= capacity) {
+    // Keep the original map decision even if a shorter row would fit.
+    // A map can be faster when few of the possible sums occur.
+    if (high - low >= capacity || distance < 0 || distance > high - low) {
       return 0;
     }
-    columns = static_cast<int>(high - low) + 1;
+    // Two partial choices in the same row have the same completions.
+    // If one trails the best by more than maximum minus observed,
+    // no completion can reach the observation. Keep equality for ties.
+    columns = static_cast<int>(distance) + 1;
     return 2 * sizeof(Probability) * rows * columns;
   }
 };
@@ -77,23 +82,26 @@ public:
 class ArrayTable {
   std::unique_ptr<Probability[]> data;
   int columns;
-  double low;
   int first_row, last_row;
   std::size_t occupied = 0;
 
-  int index(int used, double sum) const {
-    return used * columns + static_cast<int>(sum - low);
+  // Put the best sum last so that we still add in increasing sum order.
+  int last_column(int used) const {
+    return (used + 1) * columns - 1;
   }
 
 public:
   explicit ArrayTable(const Layout& layout)
     : data(new Probability[layout.rows * layout.columns]()),
-      columns(layout.columns), low(layout.low), first_row(0), last_row(0) {}
+      columns(layout.columns), first_row(0), last_row(0) {}
 
   bool empty() const { return occupied == 0; }
 
-  void retain(int used, double total, Probability mass, std::size_t limit) {
-    Probability& cell = data[index(used, total)];
+  void retain(int used, double distance, Probability mass, std::size_t limit) {
+    if (distance < 0 || distance >= columns) {
+      throw Failure::bounds;
+    }
+    Probability& cell = data[last_column(used) - static_cast<int>(distance)];
     if (cell == 0) {
       if (occupied == limit) {
         throw Failure::limit;
@@ -122,13 +130,14 @@ public:
     // Visit in map order and clear used cells for the next round.
     for (int used = first_row; used <= last_row; ++used) {
       const auto range = bounds(used);
-      const int start = index(used, range.first);
-      const int stop = index(used, range.second);
+      const int stop = last_column(used);
+      const int span = static_cast<int>(range.second - range.first);
+      const int start = stop - std::min(columns - 1, span);
       for (int j = start; j <= stop; ++j) {
         const Probability mass = data[j];
         if (mass != 0) {
           data[j] = 0;
-          visit(used, range.first + (j - start), mass < 0 ? 0 : mass);
+          visit(used, range.second - (stop - j), mass < 0 ? 0 : mass);
         }
       }
     }

@@ -1,5 +1,9 @@
 # Exact p-values with two probability arrays, December 16, 2026
 
+We later [reduced the number of columns](../dev/array-layout/README.md#package-implementation-december-17-2026)
+without changing when we use the map. The measurements below
+describe the original arrays.
+
 I recommend keeping 2 MiB as a provisional limit. We used the arrays
 in all seven cases. In the rank test at $p=0.04348$ we cut the time
 on the laptop from 4.625 to 0.427 milliseconds. For the same ranks

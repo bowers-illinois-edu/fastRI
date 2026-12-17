@@ -7,6 +7,7 @@
 #include <functional>
 #include "exact_table.h"
 #include <numeric>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -137,7 +138,14 @@ double count_tail(const std::vector<double>& sorted, const int* widths,
           } else {
             // Once the stratum is complete the next one starts at zero.
             const int used = other == 0 ? 0 : m - left;
-            next.retain(used, total, mass, limit);
+            if (std::is_same<Table, ArrayTable>::value) {
+              // At a block boundary used resets to zero, but the best
+              // sum still includes all m choices in this block.
+              const double best = past_max + sums.sum(0, m - left);
+              next.retain(used, best - total, mass, limit);
+            } else {
+              next.retain(used, total, mass, limit);
+            }
           }
         }
       });
@@ -178,7 +186,7 @@ double upper_tail(const double* scores, int n, const int* widths,
     return 1;
   }
 
-  bytes = layout.fit(budget);
+  bytes = layout.fit(budget, future_max - observed);
   if (bytes > 0) {
     return count_tail<ArrayTable>(sorted, widths, counts, blocks, observed,
                                   limit, future_min, future_max, layout);
@@ -242,6 +250,9 @@ SEXP exact_linear_tail(SEXP score, SEXP widths, SEXP counts, SEXP observed,
     failure = reason;
   } catch (...) {
     failure = Failure::allocation;
+  }
+  if (failure == Failure::bounds) {
+    Rf_error("A retained sum fell outside the exact tail array");
   }
   if (failure == Failure::limit) {
     Rf_error("Exact tail calculation would exceed max_states");

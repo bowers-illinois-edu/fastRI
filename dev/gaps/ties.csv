@@ -1,0 +1,13 @@
+"host","phase","mib","rule","training_ties","distinct_choices","cases_affected"
+"laptop","validation",2,"size",4,2,1
+"laptop","validation",2,"gap",3,2,1
+"laptop","validation",2,"both",60,4,3
+"laptop","validation",16,"size",4,2,1
+"laptop","validation",16,"gap",3,2,1
+"laptop","validation",16,"both",60,4,3
+"koelsch","validation",2,"size",3,1,0
+"koelsch","validation",2,"gap",3,2,1
+"koelsch","validation",2,"both",63,4,3
+"koelsch","validation",16,"size",3,2,1
+"koelsch","validation",16,"gap",3,2,1
+"koelsch","validation",16,"both",63,4,3

@@ -13,6 +13,7 @@ SEXP assignment_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP pair_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP smaller_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP auto_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP grouped_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP rule_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 namespace {
@@ -112,6 +113,7 @@ const R_CallMethodDef methods[] = {
   {"C_pair_batch", reinterpret_cast<DL_FUNC>(&pair_batch), 6},
   {"C_smaller_batch", reinterpret_cast<DL_FUNC>(&smaller_batch), 6},
   {"C_auto_batch", reinterpret_cast<DL_FUNC>(&auto_batch), 6},
+  {"C_grouped_batch", reinterpret_cast<DL_FUNC>(&grouped_batch), 6},
   {"C_rule_batch", reinterpret_cast<DL_FUNC>(&rule_batch), 6},
   {"C_exact_linear_tail", reinterpret_cast<DL_FUNC>(&exact_linear_tail), 7},
   {"C_exact_rank_sums", reinterpret_cast<DL_FUNC>(&exact_sums), 3},
