@@ -20,9 +20,11 @@ nonnegative whole number no larger than \code{.Machine$integer.max}.}
 \item{strata}{Optional vector of nonmissing block labels, one per unit.
 The default \code{NULL} specifies complete randomization.}
 
-\item{sampler}{Use \code{"cpp"} (default) for the original C++ draws or
-\code{"cpp_pairs"} to draw up to 30 matched pairs per random integer.
-Both methods keep the treated count fixed within each stratum.}
+\item{sampler}{Use \code{"cpp"} (default) for the original C++ draws,
+\code{"cpp_pairs"} to draw up to 30 matched pairs per random integer or
+\code{"cpp_smaller"} to also draw controls in large strata with a
+treated majority. Use \code{"cpp_auto"} or \code{"cpp_rule"} to choose a method separately
+for each stratum according to its size and treated fraction.}
 }
 \value{
 A numeric matrix with \code{nperm} rows and one column per score,
@@ -43,12 +45,38 @@ assignment each time it occurs by chance. The caller computes p-values.
 
 With the same seed, design and C++ sampler, the result agrees with
 \code{crossprod(Z, scores)} for assignment columns \code{Z} drawn with
-\code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}}. The default also agrees with
-\code{\link[=complete_randomization_batches]{complete_randomization_batches()}} using \code{sampler = "cpp"} for a
-single stratum. With \code{"cpp_pairs"}, the sampler draws all pairs with
-one treated member first. The draws can differ for a given seed.
-Without such pairs the two samplers give identical draws. Use R's
-default \code{sample.kind = "Rejection"}.
+\code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}}. For a single stratum, \code{"cpp"},
+\code{"cpp_smaller"}, \code{"cpp_auto"} and \code{"cpp_rule"} agree with
+\code{\link[=complete_randomization_batches]{complete_randomization_batches()}} using the same sampler.
+Changing the sampler can change the draws.
+Use R's default \code{sample.kind = "Rejection"}.
+
+With \code{"cpp_pairs"} and \code{"cpp_smaller"} we draw all pairs with one
+treated member first. In strata larger than 56 with more treated units
+than controls, \code{"cpp_smaller"} draws the controls without replacement.
+We add the remaining treated scores directly because subtracting
+control scores from a rounded total can change ties. For other strata
+we use the original C++ method.
+
+For rank sums with \code{"cpp_smaller"} we reuse a list of unit numbers
+in strata of at least 2,048 units with at most 2\% treated. After
+each draw we restore the positions we changed. This saves work
+when few units receive treatment and preserves the seeded draws.
+
+With \code{"cpp_auto"} we use the \code{"cpp_smaller"} method except
+in strata larger than 56 with 45\% through 55\% treated, inclusive.
+There we draw independent fair labels and switch uniformly chosen
+units until we reach the observed treated count. See
+\code{\link[=assignment_batches]{assignment_batches()}} for the rule. The draws can differ for later
+strata too because the methods consume different random numbers.
+
+With \code{"cpp_rule"} we also keep the pair and small-stratum methods.
+In strata larger than 56 we select the smaller group directly below
+32\%, start with probability 3/8 from 32\% through 43\% inclusive and
+start with probability 1/2 above 43\%. We correct the initial labels
+to preserve the treated count as described in \code{\link[=assignment_batches]{assignment_batches()}}.
+Even when we mark controls we sum the treated scores directly.
+
 To limit memory, split the draws across calls. Their order stays the
 same if you make no other random draws between calls.
 
@@ -70,6 +98,15 @@ observed <- sum(scores[z == 1])
 set.seed(901)
 sums <- sample_rank_sums(scores, z, nperm = 10000)
 (1 + sum(sums[, 1] >= observed)) / (1 + nrow(sums))
+
+# Compare sums with the labels from the same draws.
+z <- as.numeric(1:100 <= 90)
+set.seed(902)
+draw <- complete_randomization_batches(100, 90, 10, sampler = "cpp_smaller")
+Z <- draw()
+set.seed(902)
+sums <- sample_rank_sums(1:100, z, 10, sampler = "cpp_smaller")
+stopifnot(identical(sums, crossprod(Z, 1:100)))
 
 # Treat one of three in block a and two of three in block b.
 # A rank sum of seven can include one or two treated top ranks.

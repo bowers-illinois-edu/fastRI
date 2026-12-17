@@ -53,9 +53,37 @@ check_storage <- function(storage) {
 #' uniform 30-bit integer selects one member of a different pair. The
 #' sampler discards unused bits at the end of each assignment. It uses
 #' the `"cpp"` method for the other blocks, in their original block order.
-#' Without pairs with one treated member the two C++ samplers give
-#' identical draws. Use the same C++ sampler in [sample_rank_sums()]
-#' to compute treated sums on those draws.
+#' Without such pairs, `"cpp_pairs"` and `"cpp"` give identical draws.
+#'
+#' With `sampler = "cpp_smaller"`, both generators use the pair method
+#' above, even for a single pair. In blocks larger than 56 with more
+#' treated units than controls, we draw the controls without replacement.
+#' Each possible control set leaves exactly one treated set. For example,
+#' with 90 of 100 treated we need only ten random selections. We use
+#' the `"cpp"` method for all other blocks.
+#'
+#' With `sampler = "cpp_auto"` we choose separately for each block.
+#' In blocks larger than 56 with 45% through 55% treated, inclusive,
+#' we start with independent fair labels. If we have too many treated
+#' units we switch uniformly chosen treated units to control. If we have
+#' too few we switch uniformly chosen controls to treatment. We stop at
+#' the requested count. In other blocks we use the `"cpp_smaller"` method.
+#' We chose these cutoffs for speed. All methods give each permissible
+#' assignment the same probability.
+#'
+#' With `sampler = "cpp_rule"` we keep the `"cpp_smaller"` method for
+#' blocks of up to 56 units. In larger blocks we use the fraction in
+#' the smaller group (treated or control). Below 32% we select that
+#' group without replacement. From 32% through 43%, inclusive, we mark
+#' each unit independently with probability 3/8 for the smaller group.
+#' Above 43% we start with independent fair labels. In either case
+#' with initial labels we switch uniformly chosen members of the group
+#' with too many units until we reach the required counts. We choose
+#' the method from the design alone, so the choice does not depend on
+#' the outcomes or the computer.
+#'
+#' Use the same C++ sampler in [sample_rank_sums()] to compute treated
+#' sums on the same draws.
 #'
 #' Use `assignment_batches()` to replay supplied columns in order with their
 #' original storage, labels and repetitions. Replay uses no random numbers.
@@ -68,10 +96,11 @@ check_storage <- function(storage) {
 #' @param m Number of treated units.
 #' @param nperm Total number of assignments to draw.
 #' @param storage Return zeros and ones as `"double"` (default) or `"integer"`.
-#' @param sampler Use `"R"` (default) for the original draws or `"cpp"` for
-#'   C++ draws. For [blocked_randomization_batches()] you can also use
-#'   `"cpp_pairs"` for studies with matched pairs. Both C++ samplers
-#'   require R's default `RNGkind(sample.kind = "Rejection")` for random draws.
+#' @param sampler Both generators accept `"R"` (default), `"cpp"`,
+#'   `"cpp_smaller"`, `"cpp_auto"` and `"cpp_rule"`.
+#'   [blocked_randomization_batches()] also accepts `"cpp_pairs"`.
+#'   All C++ samplers require R's default
+#'   `RNGkind(sample.kind = "Rejection")` for random draws.
 #' @param treatment Vector of observed treatment indicators (zero or one).
 #' @param strata One nonmissing block label per unit.
 #' @return A function `draw(k = batch_size)`. For a positive whole number
@@ -84,6 +113,18 @@ check_storage <- function(storage) {
 #' draw <- complete_randomization_batches(6, 3, nperm = 5, batch_size = 3)
 #' draw(2)
 #' draw()
+#'
+#' # Draw ten controls per assignment. Return one label per unit.
+#' draw <- complete_randomization_batches(100, 90, 5, sampler = "cpp_smaller")
+#' colSums(draw())
+#'
+#' # Draw 49 treated units out of 100 on each assignment.
+#' draw <- complete_randomization_batches(100, 49, 5, sampler = "cpp_auto")
+#' colSums(draw())
+#'
+#' # Mark controls first because they make up 40% of the block.
+#' draw <- complete_randomization_batches(100, 60, 5, sampler = "cpp_rule")
+#' colSums(draw())
 #'
 #' # Independent treatment assignments in two matched pairs.
 #' paired <- blocked_randomization_batches(c(1, 0, 1, 0), c(1, 1, 2, 2),

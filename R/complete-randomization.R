@@ -19,8 +19,8 @@ complete_randomization_batches <- function(n, m, nperm,
   check_batch_size(batch_size)
   check_storage(storage)
   check_sampler(sampler)
-  if (sampler == "cpp") {
-    return(compiled_batches(NULL, n, m, nperm, batch_size, storage))
+  if (sampler != "R") {
+    return(compiled_batches(NULL, n, m, nperm, batch_size, storage, sampler))
   }
   # With everyone or no one treated the initial matrix is already final.
   # Shuffling a fixed block would change the caller's next random draw.

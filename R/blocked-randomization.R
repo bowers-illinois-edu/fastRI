@@ -13,8 +13,9 @@ blocked_randomization_batches <- function(treatment, strata, nperm,
   }
   check_batch_size(batch_size)
   check_storage(storage)
-  check_sampler(sampler, c("R", "cpp", "cpp_pairs"))
-  # Even one matched pair uses a fresh 30-bit integer with cpp_pairs.
+  check_sampler(sampler, c("R", "cpp", "cpp_pairs", "cpp_smaller", "cpp_auto", "cpp_rule"))
+  # Only cpp_pairs is unavailable through complete randomization.
+  # All other samplers handle a single pair the same way in either call.
   if (length(blocks) == 1L && sampler != "cpp_pairs") {
     return(complete_randomization_batches(n, sum(treatment), nperm, batch_size,
                                           storage, sampler))

@@ -13,9 +13,11 @@
 #'   nonnegative whole number no larger than `.Machine$integer.max`.
 #' @param strata Optional vector of nonmissing block labels, one per unit.
 #'   The default `NULL` specifies complete randomization.
-#' @param sampler Use `"cpp"` (default) for the original C++ draws or
-#'   `"cpp_pairs"` to draw up to 30 matched pairs per random integer.
-#'   Both methods keep the treated count fixed within each stratum.
+#' @param sampler Use `"cpp"` (default) for the original C++ draws,
+#'   `"cpp_pairs"` to draw up to 30 matched pairs per random integer or
+#'   `"cpp_smaller"` to also draw controls in large strata with a
+#'   treated majority. Use `"cpp_auto"` or `"cpp_rule"` to choose a method separately
+#'   for each stratum according to its size and treated fraction.
 #' @return A numeric matrix with `nperm` rows and one column per score,
 #'   retaining the column names. A vector gives one column. Each row
 #'   contains the treated sums for one draw, including any repeats.
@@ -28,12 +30,38 @@
 #'
 #' With the same seed, design and C++ sampler, the result agrees with
 #' `crossprod(Z, scores)` for assignment columns `Z` drawn with
-#' [blocked_randomization_batches()]. The default also agrees with
-#' [complete_randomization_batches()] using `sampler = "cpp"` for a
-#' single stratum. With `"cpp_pairs"`, the sampler draws all pairs with
-#' one treated member first. The draws can differ for a given seed.
-#' Without such pairs the two samplers give identical draws. Use R's
-#' default `sample.kind = "Rejection"`.
+#' [blocked_randomization_batches()]. For a single stratum, `"cpp"`,
+#' `"cpp_smaller"`, `"cpp_auto"` and `"cpp_rule"` agree with
+#' [complete_randomization_batches()] using the same sampler.
+#' Changing the sampler can change the draws.
+#' Use R's default `sample.kind = "Rejection"`.
+#'
+#' With `"cpp_pairs"` and `"cpp_smaller"` we draw all pairs with one
+#' treated member first. In strata larger than 56 with more treated units
+#' than controls, `"cpp_smaller"` draws the controls without replacement.
+#' We add the remaining treated scores directly because subtracting
+#' control scores from a rounded total can change ties. For other strata
+#' we use the original C++ method.
+#'
+#' For rank sums with `"cpp_smaller"` we reuse a list of unit numbers
+#' in strata of at least 2,048 units with at most 2% treated. After
+#' each draw we restore the positions we changed. This saves work
+#' when few units receive treatment and preserves the seeded draws.
+#'
+#' With `"cpp_auto"` we use the `"cpp_smaller"` method except
+#' in strata larger than 56 with 45% through 55% treated, inclusive.
+#' There we draw independent fair labels and switch uniformly chosen
+#' units until we reach the observed treated count. See
+#' [assignment_batches()] for the rule. The draws can differ for later
+#' strata too because the methods consume different random numbers.
+#'
+#' With `"cpp_rule"` we also keep the pair and small-stratum methods.
+#' In strata larger than 56 we select the smaller group directly below
+#' 32%, start with probability 3/8 from 32% through 43% inclusive and
+#' start with probability 1/2 above 43%. We correct the initial labels
+#' to preserve the treated count as described in [assignment_batches()].
+#' Even when we mark controls we sum the treated scores directly.
+#'
 #' To limit memory, split the draws across calls. Their order stays the
 #' same if you make no other random draws between calls.
 #'
@@ -55,6 +83,15 @@
 #' sums <- sample_rank_sums(scores, z, nperm = 10000)
 #' (1 + sum(sums[, 1] >= observed)) / (1 + nrow(sums))
 #'
+#' # Compare sums with the labels from the same draws.
+#' z <- as.numeric(1:100 <= 90)
+#' set.seed(902)
+#' draw <- complete_randomization_batches(100, 90, 10, sampler = "cpp_smaller")
+#' Z <- draw()
+#' set.seed(902)
+#' sums <- sample_rank_sums(1:100, z, 10, sampler = "cpp_smaller")
+#' stopifnot(identical(sums, crossprod(Z, 1:100)))
+#'
 #' # Treat one of three in block a and two of three in block b.
 #' # A rank sum of seven can include one or two treated top ranks.
 #' block <- rep(c("a", "b"), 3)
@@ -66,7 +103,7 @@
 #' @export
 sample_rank_sums <- function(scores, treatment, nperm, strata = NULL,
                              sampler = "cpp") {
-  check_sampler(sampler, c("cpp", "cpp_pairs"))
+  check_sampler(sampler, c("cpp", "cpp_pairs", "cpp_smaller", "cpp_auto", "cpp_rule"))
   n <- length(treatment)
   if (!is_count(nperm) || nperm > .Machine$integer.max) {
     stop("`nperm` must be a nonnegative whole number of matrix rows.", call. = FALSE)

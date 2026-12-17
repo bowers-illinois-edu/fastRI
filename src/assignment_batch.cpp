@@ -11,13 +11,14 @@
 #include <R_ext/Random.h>
 #include <R_ext/Utils.h>
 #include "draw_output.h"
+#include "fair_labels.h"
+#include "sampler_choice.h"
+#include "reuse_pool.h"
 
 namespace {
 
 using Rank = std::uint64_t;
-constexpr int limit = 56;
 constexpr int chunk = 10;
-constexpr int bits = 30;
 
 // Pascal's rule avoids rounding binomial coefficients near 2^53.
 // Up to 56 units every possible subset number fits exactly in a double.
@@ -71,65 +72,63 @@ void numbered_subset(int n, int k, Output output) {
   }
 }
 
-// Each word gives 30 fair labels. Discard unused labels so that changing
-// the batch size or a neighboring block cannot change the next draw.
 template<typename Output>
-void balanced_subset(int n, unsigned* words, Output output) {
-  const int length = 1 + (n - 1) / bits;
-  int treated = 0;
-  for (int i = 0; i < length; ++i) {
-    const int width = std::min(bits, n - i * bits);
-    const unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
-    words[i] = word & ((1u << width) - 1);
-    treated += static_cast<int>(std::bitset<bits>(words[i]).count());
-  }
-  // Retry ineligible proposals. Scanning forward to the next eligible
-  // unit would favor units preceded by a long run of ineligible ones.
-  const bool remove = treated > n / 2;
-  while (treated != n / 2) {
-    const int row = static_cast<int>(R_unif_index(n));
-    unsigned& word = words[row / bits];
-    const unsigned bit = 1u << (row % bits);
-    if (((word & bit) != 0) == remove) {
-      word ^= bit;
-      treated += remove ? -1 : 1;
-    }
-  }
-  for (int i = 0; i < length; ++i) {
-    output.write(i * bits, std::min(bits, n - i * bits), words[i]);
-  }
-}
-
-template<typename Output>
-void sample_block(int n, int k, int* pool, unsigned* words, Output output) {
+void sample_block(int n, int k, reuse::Pools pools, unsigned* words,
+                  Sampler sampler, Output output) {
+  const Start start = start_for(n, k, sampler);
   if (k == 0 || k == n) {
     for (int i = 0; i < n; ++i) {
       output.set(i, k == n);
     }
   } else if (n <= limit) {
     numbered_subset(n, k, output);
-  } else if (k == n - k) {
-    balanced_subset(n, words, output);
-  } else {
-    // Keep the unselected rows at the front of a reusable pool. Each
-    // choice removes one row just as in sample.int without replacement.
-    std::iota(pool, pool + n, 0);
-    for (int i = 0; i < n; ++i) {
-      output.set(i, 0);
-    }
+  } else if (start == Start::eighths) {
+    corrected_subset<true>(n, k, words, output);
+  } else if (start == Start::fair) {
+    corrected_subset(n, k, words, output);
+  } else if (pools.restored && reuse::eligible(n, k)) {
+    // Choose the same positions in the same order as the ordinary shuffle.
+    int* pool = pools.restored;
     int left = n;
     for (int i = 0; i < k; ++i) {
       const int j = static_cast<int>(R_unif_index(left));
-      output.set(pool[j], 1);
+      output.set(reuse::take(pool, left, j), 1);
+    }
+    reuse::restore(pool, left, n);
+  } else {
+    int* pool = pools.ordinary;
+    // Keep the unselected rows at the front of a reusable pool. Each
+    // choice removes one row just as in sample.int without replacement.
+    std::iota(pool, pool + n, 0);
+    const bool smaller = sampler == Sampler::smaller || sampler == Sampler::automatic ||
+                         sampler == Sampler::rule;
+    const bool controls = smaller && k > n - k;
+    const int draws = controls ? n - k : k;
+    if (!controls) {
+      for (int i = 0; i < n; ++i) {
+        output.set(i, 0);
+      }
+    }
+    int left = n;
+    for (int i = 0; i < draws; ++i) {
+      const int j = static_cast<int>(R_unif_index(left));
+      output.set(pool[j], !controls);
       pool[j] = pool[--left];
+    }
+    if (controls) {
+      // Each control set leaves a unique treated set. Sum its scores
+      // directly because subtracting from a rounded total can lose ties.
+      for (int i = 0; i < left; ++i) {
+        output.set(pool[i], 1);
+      }
     }
   }
 }
 
 template<typename Output>
 void draw_columns(Output output, int n, int size, int blocks,
-                  const int* widths, const int* counts, int* pool, unsigned* words,
-                  bool varies, int npairs) {
+                  const int* widths, const int* counts, reuse::Pools pool,
+                  unsigned* words, bool varies, int npairs, Sampler sampler) {
   // Keep pair and other block offsets in the original sampling layout.
   // The original sampler and studies without pairs need no extra storage.
   int* pairs = nullptr;
@@ -177,12 +176,12 @@ void draw_columns(Output output, int n, int size, int blocks,
       }
       for (int i = 0; i < blocks - npairs; ++i) {
         const int b = others[i];
-        sample_block(widths[b], counts[b], pool, words, output.block(offsets[i]));
+        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offsets[i]));
       }
     } else {
       int offset = 0;
       for (int b = 0; b < blocks; ++b) {
-        sample_block(widths[b], counts[b], pool, words, output.block(offset));
+        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offset));
         offset += widths[b];
       }
     }
@@ -194,7 +193,7 @@ void draw_columns(Output output, int n, int size, int blocks,
 }
 
 SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
-                  SEXP integer_storage, SEXP scores, bool group_pairs) {
+                  SEXP integer_storage, SEXP scores, Sampler sampler) {
   if (TYPEOF(widths) != INTSXP || TYPEOF(counts) != INTSXP ||
       XLENGTH(widths) != XLENGTH(counts) || XLENGTH(widths) > INT_MAX) {
     Rf_error("Invalid block dimensions");
@@ -204,7 +203,9 @@ SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
   if (blocks < 1 || size < 1 || (row_ids == R_NilValue && blocks != 1)) {
     Rf_error("Invalid assignment dimensions");
   }
-  int n = 0, pool_size = 0, word_count = 0, npairs = 0;
+  int n = 0, word_count = 0, npairs = 0;
+  reuse::Sizes sizes;
+  const bool reuse_sums = scores != R_NilValue && sampler == Sampler::smaller;
   bool varies = false;
   for (int b = 0; b < blocks; ++b) {
     const int width = INTEGER(widths)[b], k = INTEGER(counts)[b];
@@ -215,13 +216,13 @@ SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
     if (k > 0 && k < width) {
       varies = true;
       // A block of two with fixed treatment must consume no random bits.
-      if (group_pairs && width == 2) {
+      if (sampler != Sampler::original && width == 2) {
         ++npairs;
       }
-      if (width > limit && k == width - k) {
+      if (start_for(width, k, sampler) != Start::direct) {
         word_count = std::max(word_count, 1 + (width - 1) / bits);
       } else if (width > limit) {
-        pool_size = std::max(pool_size, width);
+        sizes.include(width, k, reuse_sums);
       }
     }
   }
@@ -242,7 +243,7 @@ SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
     }
   }
   // Only the largest varying block of each kind needs workspace.
-  int* pool = reinterpret_cast<int*>(R_alloc(pool_size, sizeof(int)));
+  const reuse::Pools pool = sizes.allocate();
   unsigned* words = reinterpret_cast<unsigned*>(R_alloc(word_count, sizeof(unsigned)));
   if (scores != R_NilValue) {
     if (TYPEOF(scores) != REALSXP || !Rf_isMatrix(scores) ||
@@ -255,7 +256,7 @@ SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
     SEXP result = PROTECT(Rf_allocMatrix(REALSXP, size, count));
     Sums output{REAL(scores), totals, REAL(result), count, size};
     draw_columns(output, n, size, blocks, INTEGER(widths), INTEGER(counts),
-                 pool, words, varies, npairs);
+                 pool, words, varies, npairs, sampler);
     UNPROTECT(1);
     return result;
   }
@@ -263,10 +264,10 @@ SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
   SEXP result = PROTECT(Rf_allocMatrix(integers ? INTSXP : REALSXP, n, size));
   if (integers) {
     draw_columns(Block<int>{INTEGER(result), rows}, n, size, blocks, INTEGER(widths),
-                 INTEGER(counts), pool, words, varies, npairs);
+                 INTEGER(counts), pool, words, varies, npairs, sampler);
   } else {
     draw_columns(Block<double>{REAL(result), rows}, n, size, blocks, INTEGER(widths),
-                 INTEGER(counts), pool, words, varies, npairs);
+                 INTEGER(counts), pool, words, varies, npairs, sampler);
   }
   UNPROTECT(1);
   return result;
@@ -275,10 +276,25 @@ SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
 
 SEXP assignment_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
                       SEXP integers, SEXP scores) {
-  return sample_batch(rows, widths, counts, columns, integers, scores, false);
+  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::original);
 }
 
 SEXP pair_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
                 SEXP integers, SEXP scores) {
-  return sample_batch(rows, widths, counts, columns, integers, scores, true);
+  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::pairs);
+}
+
+SEXP smaller_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
+                   SEXP integers, SEXP scores) {
+  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::smaller);
+}
+
+SEXP auto_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
+                SEXP integers, SEXP scores) {
+  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::automatic);
+}
+
+SEXP rule_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
+                SEXP integers, SEXP scores) {
+  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::rule);
 }
