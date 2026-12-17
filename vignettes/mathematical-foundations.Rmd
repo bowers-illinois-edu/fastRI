@@ -11,6 +11,11 @@ vignette: >
 knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
 ```
 
+For examples with a single treated sum, see
+[Choosing an approximation for a permutation p-value](choosing-an-approximation.html).
+We compare normal and saddlepoint p-values with exact probabilities
+near 0.05 and farther into the tail.
+
 This memo explains how `fastRI` computes the tail probability of a
 quadratic-form test statistic under a within-stratum permutation null, why each
 step is built the way it is, and where each decision lives in the code and in the

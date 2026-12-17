@@ -7,8 +7,7 @@ when the statistic permits them. Keep the caller's design fixed.
 
 ## Which sampler we use and what to test next
 
-We kept R's random number generator. In the public C++ samplers
-we also ask R to choose a row number. We wrote our own code to
+We kept R's random number generator. We wrote our own code to
 draw a treatment assignment. For example, with `cpp_rule` we can
 start by marking units independently and then correct the count
 within each stratum. At 40% and 60% treated we [beat libcoin](three-eighths.md)
@@ -46,6 +45,13 @@ list in `sample_rank_sums()` with `"cpp_smaller"` for strata of
 at least 2,048 units with at most 2.5% treated. We will study
 labels separately.
 
+We [compared two ways of grouping choices](grouped-timing.md)
+with the updated sampler. Planning groups saved time for 4 of 820
+treated. For 2 of 4,096 we spent time planning only to select the
+same units individually. We now offer `cpp_grouped` separately.
+We skip planning when even the last two choices cannot fit in
+one 30-bit integer. None of the defaults changed.
+
 ## 1. Use the same randomization design everywhere
 
 In [the two-pair example](joint-normal.md), R merges the numeric
@@ -73,7 +79,7 @@ assignments alone.
 
 1. We [tested subset numbers and grouped choices](sparse-sampling.md)
    in private copies of `cpp_smaller`. We also [tested reuse](reuse-timing.md).
-   We still need to compare alternative group sizes.
+   We [compared group sizes](grouped-timing.md).
    [Two pairs may need fewer calls to R than a triple and a single](../dev/sparse-sampling/README.md#why-grouping-can-require-more-draws).
 2. At 40% and 60% treated the [3/8 prototype](three-eighths.md)
    finished before libcoin and the public cpp_auto on both machines.
@@ -86,12 +92,11 @@ assignments alone.
    with the time to return labels. We saved both sets of measurements
    in dev/variance-benchmark. Other statistics may take different amounts
    of time per assignment.
-4. Separately, compare the time to evaluate other statistics,
-   including [riposte's six representations](joint-riposte.md).
-   Hold the assignments fixed when comparing ways to compute each
-   statistic. Check the individual and combined p-values against
-   riposte, including ties. Keep this comparison separate from
-   tests of how fast we draw assignments.
+4. We [timed riposte's six representations](riposte-fixed.md)
+   with the same fastRI assignments, checking signed sums, ties,
+   quadratic values and p-values on both machines. We also
+   [tested a correction](riposte-median.md) for a change in the
+   Huber scale under row reordering. Both remain private examples.
 
 Keep earlier samplers available to reproduce published draws.
 Require identical draws across batch sizes within each sampler.
@@ -157,6 +162,17 @@ relative error in small positive tails and any change in the decision.
 Include tied pairs, one dominant stratum and redundant score columns.
 Keep the method explicit until we know where each approximation works.
 
+### Vignette on choosing an approximation for permutation inference
+
+- [x] We compared exact, normal and saddlepoint p-values for one
+  treated sum in [four examples](../vignettes/choosing-an-approximation.Rmd).
+  We changed the observed sum in 120 pairs, counted ties in ten pairs
+  and added a block with one of 16 people treated. We also checked
+  whether a continuity correction changed the decision at 0.05.
+  With fastRI installed, run
+  `Rscript --vanilla dev/test-choosing-an-approximation.R`
+  from the package root to reproduce the checks.
+
 ## 5. Reduce draws and evaluate parallel computation
 
 Compare [conditional Monte Carlo](tail-theory.md) and [control
@@ -170,21 +186,18 @@ Require the same results across worker counts. Consider a GPU for
 large tables of integer sums only after measuring the work and
 memory transfers on a CPU.
 
-## Later work for RItools on cluster randomized trials
+## Cluster randomized trials and RItools
 
-When researchers randomize schools, every student in a school
-receives the same assignment. We can already supply one row per
-school to the samplers. For RItools, plan a way to draw once per
-cluster and return the labels in the original order of individual
-observations. In a blocked trial preserve the number of treated
-clusters in each block. With unequal cluster sizes the number
-of treated individuals can vary.
+We added [complete and blocked cluster draws](../dev/cluster-comparison/README.md)
+with `cluster_randomization_batches()`. We hold the observed number
+of treated schools fixed within each district. The number of
+treated pupils can change. With `sample_rank_sums(clusters = school)`
+we can sum pupil scores by school once before drawing assignments.
 
-Test complete and blocked assignment with unequal cluster sizes,
-interleaved observations and matched cluster pairs. Compare with
-enumeration on small designs. Check for conflicting treatment or
-block labels within a cluster. Keep the choice of statistic and
-weighting of clusters or individuals in RItools.
+For RItools, compare the chosen statistic with enumeration on
+small designs. Use unequal school sizes so the comparison can
+detect a change in weights. Keep the choice of weighting
+schools or pupils in RItools.
 
 ## Other ideas to retain
 
@@ -208,6 +221,10 @@ weighting of clusters or individuals in RItools.
 For each change, two agents review the statistical expectations before Jake reviews
 the tests. Implementation follows his approval. Jake reviews the
 implementation before the package check.
+
+On December 17 we ran `devtools::check()` for fastRI 0.0.0.9007
+on the laptop. R reported no errors, warnings or notes. All 1,917
+expectations passed without skips.
 
 In [the example with a large fixed score](rounded-extremes.md), fastRI
 now returns the exact upper-tail p-value of 1/3. All 11 additional
@@ -233,7 +250,42 @@ interior sums.
 Two agents reviewed the [storage tests](../tests/testthat/test-exact-array.R)
 and the C++ changes. All 1,338 expectations passed on both
 machines. In [the follow-up study](storage-and-draws.md) we compared
-budgets up to 64 MiB. We have yet to choose a release default. Test
-whether dividing whole-number scores by a common factor reduces the
-space needed while preserving ties. Investigate when to switch from
-a map to arrays as more partial sums accumulate.
+budgets up to 64 MiB. We have yet to choose a release default.
+We [reduced the common spacing](exact-spacing.md) in a private
+comparison and preserved ties. Near 0.05 the arrays saved time.
+Very near the maximum the map took less time.
+
+We [tested switching from a map to arrays](../dev/exact-switch/README.md)
+and then sized the arrays by how far the observed sum lies below
+the maximum. With 64 of 128 treated we saved space near the
+maximum. With large gaps between scores the map still saved time
+when the arrays were mostly empty.
+
+We [tested occupied fractions](../dev/occupancy/README.md)
+on both machines. For smaller arrays the chosen fraction led
+us to switch every time the arrays fit. Starting with those
+arrays took less time overall.
+
+We [tested the median gap between distinct scores and the required
+array size](../dev/gaps/README.md) on both computers. The rules
+with and without gaps chose identical storage in the 22 validation
+cases. A separate comparison with large gaps showed when a map
+could save time despite fitting both arrays in memory. We kept
+the package default at 2 MiB.
+
+We [compared rank scores from riposte, CMRSS and RIQITE](../dev/rank-storage/README.md)
+twice per computer. The smaller arrays saved time for both
+seven-site rank sums. The map saved time for some polynomial
+and Stephenson scores at a single site.
+
+We [compared full and smaller arrays](../dev/array-layout/README.md)
+for the same 55 cases. At 2 MiB both layouts fit on both machines
+in 36 cases. We found a consistent speedup of at least 1.10x for
+the smaller arrays in six of those cases and none for the full
+arrays. We now use the smaller arrays only where the full arrays
+would have fit. We kept all previous map choices. We passed all
+2,099 package expectations on each computer.
+The [55 checks at each budget](../dev/array-layout/verify-layout.R)
+confirmed the original storage choices and the new array sizes.
+The laptop devtools::check() reported zero errors, warnings or
+notes for fastRI 0.0.0.9007 with the smaller arrays.

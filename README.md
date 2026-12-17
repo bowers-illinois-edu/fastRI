@@ -11,22 +11,29 @@ built today.
 
 ## Status
 
-Version 0.0.0.9006. Researchers can sample treated rank sums under
+Version 0.0.0.9007. Researchers can sample treated rank sums under
 complete or blocked randomization and enumerate them under complete
 randomization. They can draw and replay assignments in batches for
 other test statistics. They can also obtain saddlepoint p-values
 for linear and quadratic statistics under within-stratum permutation.
-Both assignment generators default to `sampler = "R"`.
-For C++ draws, both accept `sampler = "cpp"`, the default for
+All three assignment generators default to `sampler = "R"`.
+For C++ draws, all three accept `sampler = "cpp"`, the default for
 `sample_rank_sums()`. For studies with matched pairs, use
 `sampler = "cpp_pairs"` in `blocked_randomization_batches()`
-or `sample_rank_sums()`. All three functions accept
+or `sample_rank_sums()`. All four functions accept
 `sampler = "cpp_smaller"` to combine the pair method with faster
 draws in large strata where most units receive treatment.
 Use `sampler = "cpp_auto"` to choose the method separately for each
 stratum according to its size and the fraction treated.
 With `sampler = "cpp_rule"` we also use a [third method](docs/sampler-switching.md)
-for allocations such as 40% or 60% treated.
+for allocations such as 40% or 60% treated. With `sampler = "cpp_grouped"`
+we can draw several positions from one random integer.
+
+In [Choosing an approximation for a permutation p-value](vignettes/choosing-an-approximation.Rmd)
+we compare exact, normal and saddlepoint p-values for the same treated
+sum. Two examples show how both approximations can lead us to reject
+at 0.05 when the exact test would not. With the vignettes installed,
+run `vignette("choosing-an-approximation", package = "fastRI")`.
 
 See [the permutation memo](docs/permutations.md) for examples of
 enumeration, sampling, memory use and ties in the upper tail.
@@ -39,6 +46,7 @@ We credit the people behind the algorithms, code and comparisons in
 | `sample_rank_sums()` | Compute several treated sums on the same random draws in C++ |
 | `complete_randomization_batches()` | Draw a uniform subset of a fixed size for each assignment |
 | `blocked_randomization_batches()` | Draw independently within blocks at the observed treated counts |
+| `cluster_randomization_batches()` | Randomize whole clusters with or without blocks and return one row per person |
 | `assignment_batches()` | Replay columns of a supplied matrix in order, including repeats |
 | `fastperm_linear_cgf()` | Exact CGF of a linear statistic under the within-stratum permutation null |
 | `fastperm_linear_cgf_mv()` | Joint CGF of a vector of linear statistics under the same null |
@@ -62,6 +70,65 @@ Rosenbaum's sensitivity-analysis software (`sensitivitymv`, `sensitivitymw`,
 statistics. This package generalizes that machinery: a user supplies a test
 statistic T, a design (permutation null), and optionally a Gamma, and gets a
 p-value without being restricted to Rosenbaum's templates.
+
+## Cluster randomized trials
+
+Suppose we randomized schools and recorded outcomes for pupils.
+School A has two pupils, B has one, C has three and D has one.
+We treated A and D. We can draw two of the four schools under
+complete randomization. If we randomized one school in each
+district, we must keep that restriction.
+
+```r
+library(fastRI)
+school <- c("A", "B", "A", "C", "D", "C", "C")
+district <- c(1, 1, 1, 2, 2, 2, 2)
+z <- c(1, 0, 1, 0, 1, 0, 0)
+y <- c(3, 4, 4, 5, 6, 6, 8)
+
+# Complete randomization of schools
+draw <- cluster_randomization_batches(z, school, 10, sampler = "cpp_grouped")
+colSums(draw())
+
+# Randomization within districts
+set.seed(781)
+draw <- cluster_randomization_batches(z, school, 10000, strata = district,
+                                       sampler = "cpp_grouped")
+Z <- draw()
+stopifnot(all(Z[1, ] == Z[3, ]), all(Z[1, ] + Z[2, ] == 1),
+          all(Z[4, ] + Z[5, ] == 1))
+
+# Inclusive upper tail for the sum of treated pupils' scores
+set.seed(781)
+sums <- sample_rank_sums(y, z, 10000, clusters = school, strata = district,
+                         sampler = "cpp_grouped")
+stopifnot(identical(sums, crossprod(Z, y)))
+(1 + sum(sums >= sum(y[z == 1]))) / 10001
+```
+
+The number of treated pupils can vary. For a difference of means
+we can use the columns of `Z` to recompute both denominators.
+For a statistic that weights schools equally we can supply one
+row per school to the ordinary generators. Each cluster ID must
+identify one school across the study.
+
+## Grouping random choices
+
+For 4 of 820 treated, `"cpp_grouped"` selects two pairs of positions
+in the shuffle. These are four choices without replacement in a
+single stratum. We do not need a matched-pair design. We choose the
+groups to minimize expected calls to R's generator. See the
+[comparison on two computers](docs/grouped-timing.md) for cases
+where this saved time and where it took longer.
+
+```r
+set.seed(782)
+draw <- complete_randomization_batches(820, 4, 1000, sampler = "cpp_grouped")
+Z <- draw()
+set.seed(782)
+sums <- sample_rank_sums(1:820, 1:820 <= 4, 1000, sampler = "cpp_grouped")
+stopifnot(identical(sums, crossprod(Z, 1:820)))
+```
 
 ## Usage
 
