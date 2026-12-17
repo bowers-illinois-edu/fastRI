@@ -1,0 +1,253 @@
+// Exact one-sided randomization probabilities for fixed integer scores.
+// See docs/assignment-lattice.md for the connection to Mehta, Patel and
+// Senchaudhuri (1992). We also count all completions once success is certain.
+#include <algorithm>
+#include <climits>
+#include <cmath>
+#include <functional>
+#include "exact_table.h"
+#include <numeric>
+#include <utility>
+#include <vector>
+
+#define R_NO_REMAP
+#include <R.h>
+#include <Rinternals.h>
+#include <Rmath.h>
+#include <R_ext/Utils.h>
+
+namespace {
+
+void check_interrupt(void*) {
+  R_CheckUserInterrupt();
+}
+
+void poll() {
+  // Let the tables release their memory before returning control to R.
+  if (!R_ToplevelExec(check_interrupt, nullptr)) {
+    throw Failure::interrupted;
+  }
+}
+
+// We need sums of at most m consecutive scores in decreasing order.
+// A prefix across ALL units could lose digits when m is small. Restart
+// every m scores so each stored sum satisfies the bound checked in R.
+// A requested range then occupies at most two consecutive pieces.
+struct ScoreSums {
+  int m;
+  std::vector<double> prefix;
+
+  void prepare(const double* x, int n, int treated) {
+    m = treated;
+    prefix.resize(n);
+    for (int i = 0; i < n; ++i) {
+      prefix[i] = x[i];
+      if (i % m != 0) {
+        prefix[i] += prefix[i - 1];
+      }
+    }
+  }
+
+  double sum(int start, int count) const {
+    if (count == 0) {
+      return 0;
+    }
+    const int end = start + count;
+    const int offset = start % m;
+    if (offset == 0) {
+      return prefix[end - 1];
+    }
+    const int available = m - offset;
+    if (count <= available) {
+      return prefix[end - 1] - prefix[start - 1];
+    }
+    const double first = prefix[start + available - 1] - prefix[start - 1];
+    return first + prefix[end - 1];
+  }
+};
+
+// Given the earlier choices, the remaining treated units are a uniform
+// subset. The hypergeometric probability counts all choices among tied
+// units, even when the total number of assignments overflows a double.
+Probability weight(int take, int tied, int other, int needed) {
+  if (tied == 1) {
+    const int total = other + 1;
+    const int favorable = take == 1 ? needed : total - needed;
+    return static_cast<Probability>(favorable) / total;
+  }
+  return Rf_dhyper(take, tied, other, needed, 0);
+}
+
+template<class Table>
+double count_tail(const std::vector<double>& sorted, const int* widths,
+                  const int* counts, int blocks, double observed, int limit,
+                  double future_min, double future_max, const Layout& layout) {
+  double past_min = 0, past_max = 0;
+  ScoreSums sums;
+  Table current(layout), next(layout);
+  current.retain(0, 0, 1, limit);
+  Probability accepted = 0;
+  unsigned work = 0;
+  int start = 0;
+  for (int b = 0; b < blocks && !current.empty(); ++b) {
+    const double* x = sorted.data() + start;
+    const int size = widths[b], m = counts[b];
+    start += size;
+    // Keep constant contributions in both bounds throughout. They
+    // cannot change which choices reach the observed sum.
+    if (m == 0 || m == size || x[0] == x[size - 1]) {
+      continue;
+    }
+    sums.prepare(x, size, m);
+    future_min -= sums.sum(size - m, m);
+    future_max -= sums.sum(0, m);
+
+    for (int first = 0; first < size && !current.empty();) {
+      int end = first + 1;
+      while (end < size && x[end] == x[first]) {
+        ++end;
+      }
+      const int tied = end - first;
+      const int other = size - end;
+      // Among the first scores processed, take the smallest or largest
+      // 'used' scores. Completed strata contribute their own extrema.
+      const auto bounds = [&](int used) {
+        return std::make_pair(past_min + sums.sum(first - used, used),
+                              past_max + sums.sum(0, used));
+      };
+      current.consume(bounds, [&](int treated, double partial, Probability prior) {
+        const int needed = m - treated;
+        const int least = std::max(0, needed - other);
+        const int most = std::min(tied, needed);
+        for (int take = least; take <= most; ++take) {
+          if (++work % 65536 == 0) {
+            poll();
+          }
+          const int left = needed - take;
+          const double total = partial + take * x[first];
+          // Both comparisons use attainable sums. Distinct differences
+          // from a common maximum can round to the same number.
+          if (total + sums.sum(end, left) + future_max < observed) {
+            continue;
+          }
+          const Probability mass = prior *
+            (least == most ? 1 : weight(take, tied, other, needed));
+          if (total + sums.sum(size - left, left) + future_min >= observed) {
+            accepted += mass;
+          } else {
+            // Once the stratum is complete the next one starts at zero.
+            const int used = other == 0 ? 0 : m - left;
+            next.retain(used, total, mass, limit);
+          }
+        }
+      });
+      std::swap(current, next);
+      first = end;
+    }
+    past_min += sums.sum(size - m, m);
+    past_max += sums.sum(0, m);
+  }
+  return static_cast<double>(std::min(accepted, 1.0L));
+}
+
+double upper_tail(const double* scores, int n, const int* widths,
+                  const int* counts, int blocks, double observed, int limit,
+                  int budget, int& bytes) {
+  Layout layout;
+  std::vector<double> sorted(scores, scores + n);
+  double future_min = 0;
+  double future_max = 0;
+  int start = 0;
+  for (int b = 0; b < blocks; ++b) {
+    double* x = sorted.data() + start;
+    const int size = widths[b], m = counts[b];
+    if (m > 0 && m < size) {
+      std::sort(x, x + size, std::greater<double>());
+      if (x[0] != x[size - 1]) {
+        layout.include(x, size, m);
+      }
+    }
+    future_min = std::accumulate(x + size - m, x + size, future_min);
+    future_max = std::accumulate(x, x + m, future_max);
+    start += size;
+    if (b % 4096 == 0) {
+      poll();
+    }
+  }
+  if (future_min >= observed) {
+    return 1;
+  }
+
+  bytes = layout.fit(budget);
+  if (bytes > 0) {
+    return count_tail<ArrayTable>(sorted, widths, counts, blocks, observed,
+                                  limit, future_min, future_max, layout);
+  }
+  return count_tail<MapTable>(sorted, widths, counts, blocks, observed,
+                              limit, future_min, future_max, layout);
+}
+
+}  // namespace
+
+SEXP exact_linear_tail(SEXP score, SEXP widths, SEXP counts, SEXP observed,
+                       SEXP max_states, SEXP max_bytes, SEXP diagnostics) {
+  if (TYPEOF(score) != REALSXP || XLENGTH(score) > INT_MAX ||
+      TYPEOF(widths) != INTSXP || TYPEOF(counts) != INTSXP ||
+      XLENGTH(widths) != XLENGTH(counts) || XLENGTH(widths) > XLENGTH(score)) {
+    Rf_error("Invalid score or block dimensions");
+  }
+  const int n = Rf_length(score), blocks = Rf_length(widths);
+  const int* sizes = INTEGER(widths);
+  const int* treated = INTEGER(counts);
+  int remaining = n;
+  for (int b = 0; b < blocks; ++b) {
+    if (sizes[b] < 1 || sizes[b] > remaining ||
+        treated[b] < 0 || treated[b] > sizes[b]) {
+      Rf_error("Invalid block size or treated count");
+    }
+    remaining -= sizes[b];
+  }
+  const int limit = Rf_asInteger(max_states);
+  const int budget = Rf_asInteger(max_bytes);
+  if (budget < 0) {
+    Rf_error("Invalid array budget");
+  }
+  const double target = Rf_asReal(observed);
+  if (remaining != 0 || blocks == 0 || limit < 1 || !R_FINITE(target)) {
+    Rf_error("Invalid threshold, block dimensions or max_states");
+  }
+
+  const double* x = REAL(score);
+  // The R wrapper checks the score range. Reject nonfinite inputs here
+  // as well because NaN would invalidate the ordering used by std::sort.
+  for (int i = 0; i < n; ++i) {
+    if (!R_FINITE(x[i]) || x[i] != std::trunc(x[i])) {
+      Rf_error("Scores must be finite whole numbers");
+    }
+  }
+  Failure failure;
+  int bytes = -1;  // No table needed if all assignments qualify.
+  try {
+    const double p = upper_tail(x, n, sizes, treated, blocks, target,
+                                limit, budget, bytes);
+    if (Rf_asLogical(diagnostics) != TRUE) {
+      return Rf_ScalarReal(p);
+    }
+    SEXP result = PROTECT(Rf_allocVector(REALSXP, 2));
+    REAL(result)[0] = p;
+    REAL(result)[1] = bytes;
+    UNPROTECT(1);
+    return result;
+  } catch (Failure reason) {
+    failure = reason;
+  } catch (...) {
+    failure = Failure::allocation;
+  }
+  if (failure == Failure::limit) {
+    Rf_error("Exact tail calculation would exceed max_states");
+  }
+  if (failure == Failure::interrupted) {
+    Rf_error("Exact tail calculation interrupted");
+  }
+  Rf_error("Could not allocate memory for the exact tail calculation");
+}
