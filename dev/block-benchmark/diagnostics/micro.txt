@@ -1,0 +1,36 @@
+RItools reference checks passed
+# A tibble: 3  3
+  expression   min median
+  <bch:expr> <dbl>  <dbl>
+1 ri          1.72   2.17
+2 width       1.72   2.21
+3 fast        1.76   2.21
+# A tibble: 3  3
+  expression   min median
+  <bch:expr> <dbl>  <dbl>
+1 ri          1.68   2.17
+2 width       1.72   2.21
+3 fast        1.80   2.26
+# A tibble: 3  3
+  expression   min median
+  <bch:expr> <dbl>  <dbl>
+1 ri          1.72   2.17
+2 width       1.72   2.21
+3 fast        1.72   2.26
+
+ 80048 400048 
+  2003      1 
+
+ 80048 400048 
+  2003      1 
+character(0)
+
+8000048   80048  400048 
+     20       7       1 
+
+8000048   80048  400048 
+     20       7       1 
+[1] "8000048 :\"matrix\" \"draw\" \"simulate_T_under_null\" \"test\" \"test\" "
+[2] "8000048 :\"simulate_T_under_null\" \"test\" \"test\" "                    
+[3] "8000048 :\"matrix\" \"draw\" \"simulate_T_under_null\" \"test\" \"test\" "
+[4] "8000048 :\"simulate_T_under_null\" \"test\" \"test\" "                    

@@ -1,0 +1,7 @@
+RItools reference checks passed
+R sampler agrees with the assignment and balance-test references.
+Compiled sampler agrees with the assignment and balance-test references.
+10000 10000 901 1.576 0.978 10.65629 0.0561 
+10000 10000 902 1.543 0.978 10.65629 0.0582 
+1e+05 10000 901 15.985 9.874 11.11697 0.0489 
+1e+05 10000 902 15.956 9.847 11.11697 0.0474 

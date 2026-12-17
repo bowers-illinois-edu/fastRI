@@ -1,0 +1,35 @@
+2026-12-16 12:43:31 completed 1 of 32 treated 4000
+2026-12-16 12:43:59 completed 2 of 32 treated 6000
+2026-12-16 12:44:28 completed 3 of 32 treated 3700
+2026-12-16 12:44:58 completed 4 of 32 treated 6300
+2026-12-16 12:45:28 completed 5 of 32 treated 4500
+2026-12-16 12:45:57 completed 6 of 32 treated 5500
+2026-12-16 12:46:36 completed 7 of 32 treated 3000
+2026-12-16 12:47:15 completed 8 of 32 treated 7000
+2026-12-16 12:47:44 completed 9 of 32 treated 4300
+2026-12-16 12:48:13 completed 10 of 32 treated 5700
+2026-12-16 12:48:47 completed 11 of 32 treated 3300
+2026-12-16 12:49:22 completed 12 of 32 treated 6700
+2026-12-16 12:49:51 completed 13 of 32 treated 3800
+2026-12-16 12:50:20 completed 14 of 32 treated 6200
+2026-12-16 12:50:49 completed 15 of 32 treated 4200
+2026-12-16 12:51:18 completed 16 of 32 treated 5800
+2026-12-16 12:51:50 completed 17 of 32 treated 3500
+2026-12-16 12:52:22 completed 18 of 32 treated 6500
+2026-12-16 12:52:59 completed 19 of 32 treated 3100
+2026-12-16 12:53:37 completed 20 of 32 treated 6900
+2026-12-16 12:54:06 completed 21 of 32 treated 4400
+2026-12-16 12:54:35 completed 22 of 32 treated 5600
+2026-12-16 12:55:04 completed 23 of 32 treated 3900
+2026-12-16 12:55:33 completed 24 of 32 treated 6100
+2026-12-16 12:56:06 completed 25 of 32 treated 3400
+2026-12-16 12:56:40 completed 26 of 32 treated 6600
+2026-12-16 12:57:09 completed 27 of 32 treated 4100
+2026-12-16 12:57:38 completed 28 of 32 treated 5900
+2026-12-16 12:58:09 completed 29 of 32 treated 3600
+2026-12-16 12:58:39 completed 30 of 32 treated 6400
+2026-12-16 12:59:15 completed 31 of 32 treated 3200
+2026-12-16 12:59:52 completed 32 of 32 treated 6800
+verified fair 4000
+verified fair 6000
+finished

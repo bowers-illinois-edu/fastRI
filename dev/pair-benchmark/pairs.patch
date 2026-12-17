@@ -1,0 +1,74 @@
+--- assignment_batch.cpp
++++ pairs.cpp
+@@ -126,10 +126,39 @@
+   }
+ }
+ 
++// One uniform integer gives each pattern of 30 pair choices the same
++// probability. With fewer pairs, discard the high bits on every draw.
++template<typename T>
++void write_pair(Block<T> output, int offset, unsigned second) {
++  output.set(offset, 1u - second);
++  output.set(offset + 1, second);
++}
++
++void write_pair(Sums output, int offset, unsigned second) {
++  // Only the treated member contributes to each score.
++  output.set(offset + second, 1u);
++}
++
+ template<typename Output>
+ void draw_columns(Output output, int n, int size, int blocks,
+                   const int* widths, const int* counts, int* pool, unsigned* words,
+                   bool varies) {
++  // Keep offsets in the original block layout even for interleaved
++  // pairs. Fixed blocks of size two must not consume a random bit.
++  int* pairs = reinterpret_cast<int*>(R_alloc(blocks, sizeof(int)));
++  int* others = reinterpret_cast<int*>(R_alloc(blocks, sizeof(int)));
++  int* offsets = reinterpret_cast<int*>(R_alloc(blocks, sizeof(int)));
++  int npairs = 0, nleft = 0, offset = 0;
++  for (int b = 0; b < blocks; ++b) {
++    if (widths[b] == 2 && counts[b] == 1) {
++      pairs[npairs++] = offset;
++    } else {
++      offsets[nleft] = offset;
++      others[nleft++] = b;
++    }
++    offset += widths[b];
++  }
++
+   // Save R's random state before each interrupt check. No heap objects
+   // with C++ destructors are live across a possible R interruption.
+   const int interval = std::max(1, 1000000 / n);
+@@ -143,11 +172,18 @@
+         GetRNGstate();
+       }
+     }
+-    int offset = 0;
+-    for (int b = 0; b < blocks; ++b) {
+-      sample_block(widths[b], counts[b], pool, words, output.block(offset));
+-      offset += widths[b];
++    for (int start = 0; start < npairs; start += bits) {
++      unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
++      const int end = std::min(start + bits, npairs);
++      for (int i = start; i < end; ++i) {
++        write_pair(output, pairs[i], word & 1u);
++        word >>= 1;
++      }
+     }
++    for (int i = 0; i < nleft; ++i) {
++      const int b = others[i];
++      sample_block(widths[b], counts[b], pool, words, output.block(offsets[i]));
++    }
+     output.finish(n);
+   }
+   if (varies) {
+@@ -156,7 +192,7 @@
+ }
+ }  // namespace
+ 
+-SEXP assignment_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
++extern "C" SEXP pair_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
+                       SEXP integer_storage, SEXP scores) {
+   if (TYPEOF(widths) != INTSXP || TYPEOF(counts) != INTSXP ||
+       XLENGTH(widths) != XLENGTH(counts) || XLENGTH(widths) > INT_MAX) {

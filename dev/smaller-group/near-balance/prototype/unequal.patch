@@ -1,0 +1,55 @@
+--- a/src/assignment_batch.cpp
++++ b/src/assignment_batch.cpp
+@@ -72,10 +72,17 @@
+   }
+ }
+ 
++// For this private experiment, use cpp_smaller to test the same code
++// at five and at 10,000 units. Keep the existing method for pairs.
++// Size the workspace by the same rule we use when drawing a block.
++bool use_fair_labels(int n, int k, bool prototype) {
++  return (prototype && n > 2) || (n > limit && k == n - k);
++}
++
+ // Each word gives 30 fair labels. Discard unused labels so that changing
+ // the batch size or a neighboring block cannot change the next draw.
+ template<typename Output>
+-void balanced_subset(int n, unsigned* words, Output output) {
++void corrected_subset(int n, int target, unsigned* words, Output output) {
+   const int length = 1 + (n - 1) / bits;
+   int treated = 0;
+   for (int i = 0; i < length; ++i) {
+@@ -86,8 +93,9 @@
+   }
+   // Retry ineligible proposals. Scanning forward to the next eligible
+   // unit would favor units preceded by a long run of ineligible ones.
+-  const bool remove = treated > n / 2;
+-  while (treated != n / 2) {
++  // We may need to remove treated units even if they are the minority.
++  const bool remove = treated > target;
++  while (treated != target) {
+     const int row = static_cast<int>(R_unif_index(n));
+     unsigned& word = words[row / bits];
+     const unsigned bit = 1u << (row % bits);
+@@ -108,10 +116,10 @@
+     for (int i = 0; i < n; ++i) {
+       output.set(i, k == n);
+     }
++  } else if (use_fair_labels(n, k, smaller)) {
++    corrected_subset(n, k, words, output);
+   } else if (n <= limit) {
+     numbered_subset(n, k, output);
+-  } else if (k == n - k) {
+-    balanced_subset(n, words, output);
+   } else {
+     // Keep the unselected rows at the front of a reusable pool. Each
+     // choice removes one row just as in sample.int without replacement.
+@@ -231,7 +239,7 @@
+       if (sampler != Sampler::original && width == 2) {
+         ++npairs;
+       }
+-      if (width > limit && k == width - k) {
++      if (use_fair_labels(width, k, sampler == Sampler::smaller)) {
+         word_count = std::max(word_count, 1 + (width - 1) / bits);
+       } else if (width > limit) {
+         pool_size = std::max(pool_size, width);

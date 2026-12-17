@@ -1,0 +1,7 @@
+machine,B,faster,tied,slower,faster_libcoin,tied_libcoin
+koelsch,1000,92,0,0,66,13
+laptop,1000,84,5,3,42,33
+laptop-repeat,1000,88,3,1,42,33
+koelsch,10000,92,0,0,78,2
+laptop,10000,84,0,8,62,4
+laptop-repeat,10000,91,0,1,80,1

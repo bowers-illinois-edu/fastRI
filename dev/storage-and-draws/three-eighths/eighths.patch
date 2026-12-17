@@ -1,0 +1,66 @@
+--- a/src/assignment_batch.cpp
++++ b/src/assignment_batch.cpp
+@@ -72,6 +72,13 @@
+   }
+ }
+ 
++// Private experiment only. Also exercise the identical routine on five
++// units so the tests can check every assignment with exact weights.
++bool use_eighths(int n, int k, Sampler sampler) {
++  return sampler == Sampler::automatic && (n > limit || n == 5) &&
++         5LL * std::min(k, n - k) == 2LL * n;
++}
++
+ // The same rule determines which workspace to allocate and which
+ // method to use. Compare fractions exactly even for large R matrices.
+ // See docs/auto-sampler.md for the timings behind the 45% cutoff.
+@@ -90,6 +97,8 @@
+     for (int i = 0; i < n; ++i) {
+       output.set(i, k == n);
+     }
++  } else if (use_eighths(n, k, sampler)) {
++    corrected_subset<true>(n, k, words, output);
+   } else if (n <= limit) {
+     numbered_subset(n, k, output);
+   } else if (use_fair_labels(n, k, sampler)) {
+@@ -214,7 +223,7 @@
+       if (sampler != Sampler::original && width == 2) {
+         ++npairs;
+       }
+-      if (use_fair_labels(width, k, sampler)) {
++      if (use_eighths(width, k, sampler) || use_fair_labels(width, k, sampler)) {
+         word_count = std::max(word_count, 1 + (width - 1) / bits);
+       } else if (width > limit) {
+         pool_size = std::max(pool_size, width);
+--- a/src/fair_labels.h
++++ b/src/fair_labels.h
+@@ -8,15 +8,26 @@
+ namespace {
+ constexpr int bits = 30;
+ 
+-// Each word gives 30 fair labels. Discard unused labels so that changing
++// Each word holds up to 30 labels. Discard unused labels so that changing
+ // the batch size or a neighboring block cannot change the next draw.
+-template<typename Output>
++template<bool eighths = false, typename Output>
+ void corrected_subset(int n, int target, unsigned* words, Output output) {
+   const int length = 1 + (n - 1) / bits;
+   int treated = 0;
+   for (int i = 0; i < length; ++i) {
+     const int width = std::min(bits, n - i * bits);
+-    const unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
++    unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
++    if (eighths) {
++      // The first bit must be set and at least one of two others set.
++      // Three of eight triples qualify. At 60% the marks are controls.
++      const unsigned b = static_cast<unsigned>(R_unif_index(1u << bits));
++      const unsigned c = static_cast<unsigned>(R_unif_index(1u << bits));
++      word &= b | c;
++      if (target > n - target) {
++        word = ~word;
++      }
++    }
++    // Mask after complementing so scoring cannot read beyond this block.
+     words[i] = word & ((1u << width) - 1);
+     treated += static_cast<int>(std::bitset<bits>(words[i]).count());
+   }

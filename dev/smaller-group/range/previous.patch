@@ -1,0 +1,199 @@
+--- a/DESCRIPTION
++++ b/DESCRIPTION
+@@ -3 +3 @@
+-Version: 0.0.0.9006
++Version: 0.0.0.9005
+--- a/R/assignment-batches.R
++++ b/R/assignment-batches.R
+@@ -64,10 +63,0 @@
+-#'
+-#' With `sampler = "cpp_auto"` we choose separately for each block.
+-#' In blocks larger than 56 with 45% through 55% treated, inclusive,
+-#' we start with independent fair labels. If we have too many treated
+-#' units we switch uniformly chosen treated units to control. If we have
+-#' too few we switch uniformly chosen controls to treatment. We stop at
+-#' the requested count. In other blocks we use the `"cpp_smaller"` method.
+-#' We chose these cutoffs for speed. All methods give each permissible
+-#' assignment the same probability.
+-#'
+@@ -88,2 +78,2 @@
+-#' @param sampler Both generators accept `"R"` (default), `"cpp"`,
+-#'   `"cpp_smaller"` and `"cpp_auto"`. [blocked_randomization_batches()] also accepts
++#' @param sampler Both generators accept `"R"` (default), `"cpp"` and
++#'   `"cpp_smaller"`. [blocked_randomization_batches()] also accepts
+@@ -109,4 +98,0 @@
+-#' # Draw 49 treated units out of 100 on each assignment.
+-#' draw <- complete_randomization_batches(100, 49, 5, sampler = "cpp_auto")
+-#' colSums(draw())
+-#'
+--- a/R/blocked-randomization.R
++++ b/R/blocked-randomization.R
+@@ -16 +16 @@
+-  check_sampler(sampler, c("R", "cpp", "cpp_pairs", "cpp_smaller", "cpp_auto"))
++  check_sampler(sampler, c("R", "cpp", "cpp_pairs", "cpp_smaller"))
+@@ -18 +18 @@
+-  # Both cpp_smaller and cpp_auto use the same pair draw in either call.
++  # cpp_smaller handles a single pair the same way in both functions.
+--- a/R/compiled-batches.R
++++ b/R/compiled-batches.R
+@@ -1 +1 @@
+-check_sampler <- function(sampler, choices = c("R", "cpp", "cpp_smaller", "cpp_auto")) {
++check_sampler <- function(sampler, choices = c("R", "cpp", "cpp_smaller")) {
+@@ -12,3 +11,0 @@
+-  if (sampler == "cpp_auto") {
+-    return(.Call(C_auto_batch, rows, widths, counts, size, integers, scores))
+-  }
+--- a/R/sample-rank-sums.R
++++ b/R/sample-rank-sums.R
+@@ -19,2 +19 @@
+-#'   treated majority. Use `"cpp_auto"` to choose a method separately
+-#'   for each stratum according to its size and treated fraction.
++#'   treated majority.
+@@ -33,2 +32,2 @@
+-#' [blocked_randomization_batches()]. For a single stratum, `"cpp"`,
+-#' `"cpp_smaller"` and `"cpp_auto"` agree with [complete_randomization_batches()]
++#' [blocked_randomization_batches()]. For a single stratum, `"cpp"` and
++#' `"cpp_smaller"` also agree with [complete_randomization_batches()]
+@@ -45,7 +43,0 @@
+-#' With `"cpp_auto"` we use the `"cpp_smaller"` method except
+-#' in strata larger than 56 with 45% through 55% treated, inclusive.
+-#' There we draw independent fair labels and switch uniformly chosen
+-#' units until we reach the observed treated count. See
+-#' [assignment_batches()] for the rule. The draws can differ for later
+-#' strata too because the methods consume different random numbers.
+-#'
+@@ -93 +85 @@
+-  check_sampler(sampler, c("cpp", "cpp_pairs", "cpp_smaller", "cpp_auto"))
++  check_sampler(sampler, c("cpp", "cpp_pairs", "cpp_smaller"))
+--- a/man/assignment_batches.Rd
++++ b/man/assignment_batches.Rd
+@@ -44,2 +44,2 @@
+-\item{sampler}{Both generators accept \code{"R"} (default), \code{"cpp"},
+-\code{"cpp_smaller"} and \code{"cpp_auto"}. \code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}} also accepts
++\item{sampler}{Both generators accept \code{"R"} (default), \code{"cpp"} and
++\code{"cpp_smaller"}. \code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}} also accepts
+@@ -99,10 +98,0 @@
+-
+-With \code{sampler = "cpp_auto"} we choose separately for each block.
+-In blocks larger than 56 with 45\% through 55\% treated, inclusive,
+-we start with independent fair labels. If we have too many treated
+-units we switch uniformly chosen treated units to control. If we have
+-too few we switch uniformly chosen controls to treatment. We stop at
+-the requested count. In other blocks we use the \code{"cpp_smaller"} method.
+-We chose these cutoffs for speed. All methods give each permissible
+-assignment the same probability.
+-
+@@ -126,4 +115,0 @@
+-# Draw 49 treated units out of 100 on each assignment.
+-draw <- complete_randomization_batches(100, 49, 5, sampler = "cpp_auto")
+-colSums(draw())
+-
+--- a/man/sample_rank_sums.Rd
++++ b/man/sample_rank_sums.Rd
+@@ -26,2 +26 @@
+-treated majority. Use \code{"cpp_auto"} to choose a method separately
+-for each stratum according to its size and treated fraction.}
++treated majority.}
+@@ -48,2 +47,2 @@
+-\code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}}. For a single stratum, \code{"cpp"},
+-\code{"cpp_smaller"} and \code{"cpp_auto"} agree with \code{\link[=complete_randomization_batches]{complete_randomization_batches()}}
++\code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}}. For a single stratum, \code{"cpp"} and
++\code{"cpp_smaller"} also agree with \code{\link[=complete_randomization_batches]{complete_randomization_batches()}}
+@@ -60,7 +58,0 @@
+-With \code{"cpp_auto"} we use the \code{"cpp_smaller"} method except
+-in strata larger than 56 with 45\% through 55\% treated, inclusive.
+-There we draw independent fair labels and switch uniformly chosen
+-units until we reach the observed treated count. See
+-\code{\link[=assignment_batches]{assignment_batches()}} for the rule. The draws can differ for later
+-strata too because the methods consume different random numbers.
+-
+--- a/src/assignment_batch.cpp
++++ b/src/assignment_batch.cpp
+@@ -14 +13,0 @@
+-#include "fair_labels.h"
+@@ -18 +17 @@
+-enum class Sampler { original, pairs, smaller, automatic };
++enum class Sampler { original, pairs, smaller };
+@@ -21,0 +21 @@
++constexpr int bits = 30;
+@@ -75,6 +75,11 @@
+-// The same rule determines which workspace to allocate and which
+-// method to use. Compare fractions exactly even for large R matrices.
+-// See docs/auto-sampler.md for the timings behind the 45% cutoff.
+-bool use_fair_labels(int n, int k, Sampler sampler) {
+-  if (n <= limit) {
+-    return false;
++// Each word gives 30 fair labels. Discard unused labels so that changing
++// the batch size or a neighboring block cannot change the next draw.
++template<typename Output>
++void balanced_subset(int n, unsigned* words, Output output) {
++  const int length = 1 + (n - 1) / bits;
++  int treated = 0;
++  for (int i = 0; i < length; ++i) {
++    const int width = std::min(bits, n - i * bits);
++    const unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
++    words[i] = word & ((1u << width) - 1);
++    treated += static_cast<int>(std::bitset<bits>(words[i]).count());
+@@ -82,2 +87,15 @@
+-  return k == n - k ||
+-         (sampler == Sampler::automatic && 20LL * std::min(k, n - k) >= 9LL * n);
++  // Retry ineligible proposals. Scanning forward to the next eligible
++  // unit would favor units preceded by a long run of ineligible ones.
++  const bool remove = treated > n / 2;
++  while (treated != n / 2) {
++    const int row = static_cast<int>(R_unif_index(n));
++    unsigned& word = words[row / bits];
++    const unsigned bit = 1u << (row % bits);
++    if (((word & bit) != 0) == remove) {
++      word ^= bit;
++      treated += remove ? -1 : 1;
++    }
++  }
++  for (int i = 0; i < length; ++i) {
++    output.write(i * bits, std::min(bits, n - i * bits), words[i]);
++  }
+@@ -87 +105 @@
+-void sample_block(int n, int k, int* pool, unsigned* words, Sampler sampler,
++void sample_block(int n, int k, int* pool, unsigned* words, bool smaller,
+@@ -95,2 +113,2 @@
+-  } else if (use_fair_labels(n, k, sampler)) {
+-    corrected_subset(n, k, words, output);
++  } else if (k == n - k) {
++    balanced_subset(n, words, output);
+@@ -101 +118,0 @@
+-    const bool smaller = sampler == Sampler::smaller || sampler == Sampler::automatic;
+@@ -128 +145 @@
+-                  bool varies, int npairs, Sampler sampler) {
++                  bool varies, int npairs, bool smaller) {
+@@ -176 +193 @@
+-        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offsets[i]));
++        sample_block(widths[b], counts[b], pool, words, smaller, output.block(offsets[i]));
+@@ -181 +198 @@
+-        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offset));
++        sample_block(widths[b], counts[b], pool, words, smaller, output.block(offset));
+@@ -217 +234 @@
+-      if (use_fair_labels(width, k, sampler)) {
++      if (width > limit && k == width - k) {
+@@ -242,0 +260 @@
++  const bool smaller = sampler == Sampler::smaller;
+@@ -254 +272 @@
+-                 pool, words, varies, npairs, sampler);
++                 pool, words, varies, npairs, smaller);
+@@ -262 +280 @@
+-                 INTEGER(counts), pool, words, varies, npairs, sampler);
++                 INTEGER(counts), pool, words, varies, npairs, smaller);
+@@ -265 +283 @@
+-                 INTEGER(counts), pool, words, varies, npairs, sampler);
++                 INTEGER(counts), pool, words, varies, npairs, smaller);
+@@ -286,5 +303,0 @@
+-
+-SEXP auto_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
+-                SEXP integers, SEXP scores) {
+-  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::automatic);
+-}
+--- a/src/exact_rank_sums.cpp
++++ b/src/exact_rank_sums.cpp
+@@ -14 +13,0 @@
+-SEXP auto_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+@@ -112 +110,0 @@
+-  {"C_auto_batch", reinterpret_cast<DL_FUNC>(&auto_batch), 6},

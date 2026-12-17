@@ -1,0 +1,13 @@
+machine,n,design,B,method,median_s,median_peak_mib,min_s,max_s,max_peak_mib
+koelsch,10000,complete,1000,cpp_smaller,0.074,67.68,0.073,0.076,67.77
+koelsch,10000,complete,1000,libcoin,0.1025,67.1265,0.098,0.104,67.301
+koelsch,10000,complete,1000,smaller,0.073,67.6665,0.072,0.073,67.73
+laptop,10000,complete,1000,cpp_smaller,0.0365,73.672,0.036,0.037,75.516
+laptop,10000,complete,1000,libcoin,0.042,73.914,0.041,0.044,75
+laptop,10000,complete,1000,smaller,0.0485,74.1015,0.036,0.058,74.953
+koelsch,10000,complete,10000,cpp_smaller,0.706,67.955,0.705,0.717,68.055
+koelsch,10000,complete,10000,libcoin,0.9905,67.367,0.967,1.002,67.449
+koelsch,10000,complete,10000,smaller,0.7055,68.031,0.7,0.71,68.117
+laptop,10000,complete,10000,cpp_smaller,0.3655,74.4375,0.352,0.439,76.234
+laptop,10000,complete,10000,libcoin,0.417,74.2575,0.408,0.484,75.031
+laptop,10000,complete,10000,smaller,0.374,74.109,0.352,0.429,74.578

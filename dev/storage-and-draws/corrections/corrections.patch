@@ -1,0 +1,88 @@
+--- a/src/fair_labels.h
++++ b/src/fair_labels.h
+@@ -4,6 +4,7 @@
+ #include <algorithm>
+ #include <bitset>
+ #include <R_ext/Random.h>
++#include "policy.h"
+ 
+ namespace {
+ constexpr int bits = 30;
+@@ -11,7 +12,7 @@
+ // Each word holds up to 30 labels. Discard unused labels so that changing
+ // the batch size or a neighboring block cannot change the next draw.
+ template<bool eighths = false, typename Output>
+-void corrected_subset(int n, int target, unsigned* words, Output output) {
++void corrected_subset(int n, int target, unsigned* words, int cutoff, Output output) {
+   const int length = 1 + (n - 1) / bits;
+   int treated = 0;
+   for (int i = 0; i < length; ++i) {
+@@ -37,7 +38,7 @@
+   // treated units even when they are already in the minority.
+   const bool remove = treated > target;
+   while (treated != target) {
+-    const int row = static_cast<int>(R_unif_index(n));
++    const int row = corrections::row(n, cutoff);
+     unsigned& word = words[row / bits];
+     const unsigned bit = 1u << (row % bits);
+     if (((word & bit) != 0) == remove) {
+--- a/src/assignment_batch.cpp
++++ b/src/assignment_batch.cpp
+@@ -9,6 +9,7 @@
+ #include <R.h>
+ #include <Rinternals.h>
+ #include <R_ext/Random.h>
++#include "policy.h"
+ #include <R_ext/Utils.h>
+ #include "draw_output.h"
+ #include "fair_labels.h"
+@@ -73,7 +74,7 @@
+ 
+ template<typename Output>
+ void sample_block(int n, int k, int* pool, unsigned* words, Sampler sampler,
+-                  Output output) {
++                  int cutoff, Output output) {
+   const Start start = start_for(n, k, sampler);
+   if (k == 0 || k == n) {
+     for (int i = 0; i < n; ++i) {
+@@ -82,9 +83,9 @@
+   } else if (n <= limit) {
+     numbered_subset(n, k, output);
+   } else if (start == Start::eighths) {
+-    corrected_subset<true>(n, k, words, output);
++    corrected_subset<true>(n, k, words, cutoff, output);
+   } else if (start == Start::fair) {
+-    corrected_subset(n, k, words, output);
++    corrected_subset(n, k, words, cutoff, output);
+   } else {
+     // Keep the unselected rows at the front of a reusable pool. Each
+     // choice removes one row just as in sample.int without replacement.
+@@ -118,6 +119,13 @@
+ void draw_columns(Output output, int n, int size, int blocks,
+                   const int* widths, const int* counts, int* pool, unsigned* words,
+                   bool varies, int npairs, Sampler sampler) {
++  // Every correction within the block proposes from the full width.
++  // Compute the cutoff once per block per batch, before drawing labels.
++  int* cutoff = reinterpret_cast<int*>(R_alloc(blocks, sizeof(int)));
++  for (int b = 0; b < blocks; ++b) {
++    cutoff[b] = start_for(widths[b], counts[b], sampler) == Start::direct
++      ? -1 : corrections::threshold(widths[b]);
++  }
+   // Keep pair and other block offsets in the original sampling layout.
+   // The original sampler and studies without pairs need no extra storage.
+   int* pairs = nullptr;
+@@ -165,12 +173,12 @@
+       }
+       for (int i = 0; i < blocks - npairs; ++i) {
+         const int b = others[i];
+-        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offsets[i]));
++        sample_block(widths[b], counts[b], pool, words, sampler, cutoff[b], output.block(offsets[i]));
+       }
+     } else {
+       int offset = 0;
+       for (int b = 0; b < blocks; ++b) {
+-        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offset));
++        sample_block(widths[b], counts[b], pool, words, sampler, cutoff[b], output.block(offset));
+         offset += widths[b];
+       }
+     }

@@ -1,0 +1,23 @@
+--- src/assignment_batch.cpp
++++ src/assignment_batch.cpp
+@@ -114,6 +114,20 @@
+     // Keep the unselected rows at the front of a reusable pool. Each
+     // choice removes one row just as in sample.int without replacement.
+     std::iota(pool, pool + n, 0);
++    if (k > n - k) {
++      // Every control set leaves exactly one treated set. Sum the
++      // remaining rows directly so rounding a grand total cannot lose ties.
++      int left = n;
++      while (left > k) {
++        const int j = static_cast<int>(R_unif_index(left));
++        output.set(pool[j], 0);
++        pool[j] = pool[--left];
++      }
++      for (int i = 0; i < k; ++i) {
++        output.set(pool[i], 1);
++      }
++      return;
++    }
+     for (int i = 0; i < n; ++i) {
+       output.set(i, 0);
+     }

@@ -1,0 +1,107 @@
+--- a/src/assignment_batch.cpp
++++ b/src/assignment_batch.cpp
+@@ -13,7 +13,6 @@
+ #include "draw_output.h"
+ #include "fair_labels.h"
+ #include "sampler_choice.h"
+-#include "reuse_pool.h"
+ 
+ namespace {
+ 
+@@ -73,8 +72,8 @@
+ }
+ 
+ template<typename Output>
+-void sample_block(int n, int k, reuse::Pools pools, unsigned* words,
+-                  Sampler sampler, Output output) {
++void sample_block(int n, int k, int* pool, unsigned* words, Sampler sampler,
++                  Output output) {
+   const Start start = start_for(n, k, sampler);
+   if (k == 0 || k == n) {
+     for (int i = 0; i < n; ++i) {
+@@ -86,17 +85,7 @@
+     corrected_subset<true>(n, k, words, output);
+   } else if (start == Start::fair) {
+     corrected_subset(n, k, words, output);
+-  } else if (pools.restored && reuse::eligible(n, k)) {
+-    // Choose the same positions in the same order as the ordinary shuffle.
+-    int* pool = pools.restored;
+-    int left = n;
+-    for (int i = 0; i < k; ++i) {
+-      const int j = static_cast<int>(R_unif_index(left));
+-      output.set(reuse::take(pool, left, j), 1);
+-    }
+-    reuse::restore(pool, left, n);
+   } else {
+-    int* pool = pools.ordinary;
+     // Keep the unselected rows at the front of a reusable pool. Each
+     // choice removes one row just as in sample.int without replacement.
+     std::iota(pool, pool + n, 0);
+@@ -127,8 +116,8 @@
+ 
+ template<typename Output>
+ void draw_columns(Output output, int n, int size, int blocks,
+-                  const int* widths, const int* counts, reuse::Pools pool,
+-                  unsigned* words, bool varies, int npairs, Sampler sampler) {
++                  const int* widths, const int* counts, int* pool, unsigned* words,
++                  bool varies, int npairs, Sampler sampler) {
+   // Keep pair and other block offsets in the original sampling layout.
+   // The original sampler and studies without pairs need no extra storage.
+   int* pairs = nullptr;
+@@ -203,9 +192,7 @@
+   if (blocks < 1 || size < 1 || (row_ids == R_NilValue && blocks != 1)) {
+     Rf_error("Invalid assignment dimensions");
+   }
+-  int n = 0, word_count = 0, npairs = 0;
+-  reuse::Sizes sizes;
+-  const bool reuse_sums = scores != R_NilValue && sampler == Sampler::smaller;
++  int n = 0, pool_size = 0, word_count = 0, npairs = 0;
+   bool varies = false;
+   for (int b = 0; b < blocks; ++b) {
+     const int width = INTEGER(widths)[b], k = INTEGER(counts)[b];
+@@ -222,7 +209,7 @@
+       if (start_for(width, k, sampler) != Start::direct) {
+         word_count = std::max(word_count, 1 + (width - 1) / bits);
+       } else if (width > limit) {
+-        sizes.include(width, k, reuse_sums);
++        pool_size = std::max(pool_size, width);
+       }
+     }
+   }
+@@ -243,7 +230,7 @@
+     }
+   }
+   // Only the largest varying block of each kind needs workspace.
+-  const reuse::Pools pool = sizes.allocate();
++  int* pool = reinterpret_cast<int*>(R_alloc(pool_size, sizeof(int)));
+   unsigned* words = reinterpret_cast<unsigned*>(R_alloc(word_count, sizeof(unsigned)));
+   if (scores != R_NilValue) {
+     if (TYPEOF(scores) != REALSXP || !Rf_isMatrix(scores) ||
+--- a/R/sample-rank-sums.R
++++ b/R/sample-rank-sums.R
+@@ -42,11 +42,6 @@
+ #' We add the remaining treated scores directly because subtracting
+ #' control scores from a rounded total can change ties. For other strata
+ #' we use the original C++ method.
+-#'
+-#' For rank sums with `"cpp_smaller"` we reuse a list of unit numbers
+-#' in strata of at least 2,048 units with at most 2% treated. After
+-#' each draw we restore the positions we changed. This saves work
+-#' when few units receive treatment and preserves the seeded draws.
+ #'
+ #' With `"cpp_auto"` we use the `"cpp_smaller"` method except
+ #' in strata larger than 56 with 45% through 55% treated, inclusive.
+--- a/man/sample_rank_sums.Rd
++++ b/man/sample_rank_sums.Rd
+@@ -58,11 +58,6 @@
+ control scores from a rounded total can change ties. For other strata
+ we use the original C++ method.
+ 
+-For rank sums with \code{"cpp_smaller"} we reuse a list of unit numbers
+-in strata of at least 2,048 units with at most 2\% treated. After
+-each draw we restore the positions we changed. This saves work
+-when few units receive treatment and preserves the seeded draws.
+-
+ With \code{"cpp_auto"} we use the \code{"cpp_smaller"} method except
+ in strata larger than 56 with 45\% through 55\% treated, inclusive.
+ There we draw independent fair labels and switch uniformly chosen

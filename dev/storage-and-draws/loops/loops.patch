@@ -1,0 +1,68 @@
+--- a/src/fair_labels.h
++++ b/src/fair_labels.h
+@@ -8,6 +8,27 @@
+ 
+ namespace {
+ constexpr int bits = 30;
++
++// Produce two versions of the same correction loop. The choice of
++// row generator is constant within each version.
++template<bool use15>
++inline void correct_marks(int n, int target, int treated, unsigned* words, int cutoff) {
++  // Retry ineligible proposals. Scanning forward to the next eligible
++  // unit would favor units preceded by a long run of ineligible ones.
++  // The target decides which labels can switch. We may need to remove
++  // treated units even when they are already in the minority.
++  const bool remove = treated > target;
++  while (treated != target) {
++    const int row = use15 ? corrections::row15(n, cutoff)
++                          : static_cast<int>(R_unif_index(n));
++    unsigned& word = words[row / bits];
++    const unsigned bit = 1u << (row % bits);
++    if (((word & bit) != 0) == remove) {
++      word ^= bit;
++      treated += remove ? -1 : 1;
++    }
++  }
++}
+ 
+ // Each word holds up to 30 labels. Discard unused labels so that changing
+ // the batch size or a neighboring block cannot change the next draw.
+@@ -32,19 +53,10 @@
+     words[i] = word & ((1u << width) - 1);
+     treated += static_cast<int>(std::bitset<bits>(words[i]).count());
+   }
+-  // Retry ineligible proposals. Scanning forward to the next eligible
+-  // unit would favor units preceded by a long run of ineligible ones.
+-  // The target decides which labels can switch. We may need to remove
+-  // treated units even when they are already in the minority.
+-  const bool remove = treated > target;
+-  while (treated != target) {
+-    const int row = corrections::row(n, cutoff);
+-    unsigned& word = words[row / bits];
+-    const unsigned bit = 1u << (row % bits);
+-    if (((word & bit) != 0) == remove) {
+-      word ^= bit;
+-      treated += remove ? -1 : 1;
+-    }
++  if (cutoff < 0) {
++    correct_marks<false>(n, target, treated, words, cutoff);
++  } else {
++    correct_marks<true>(n, target, treated, words, cutoff);
+   }
+   for (int i = 0; i < length; ++i) {
+     output.write(i * bits, std::min(bits, n - i * bits), words[i]);
+--- a/src/policy.h
++++ b/src/policy.h
+@@ -22,10 +22,7 @@
+ // Lemire, Fast Random Integer Generation in an Interval, Algorithm 5.
+ // In contrast to direct selection, the size and threshold stay fixed
+ // for every correction. The product fits in 30 bits.
+-inline int row(int n, int cutoff) {
+-  if (cutoff < 0) {
+-    return static_cast<int>(R_unif_index(n));
+-  }
++inline int row15(int n, int cutoff) {
+   for (;;) {
+     const auto x = static_cast<std::uint32_t>(R_unif_index(range));
+     const std::uint32_t product = x * n;

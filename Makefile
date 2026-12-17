@@ -26,6 +26,20 @@ test: ## Run the full test suite, including any slow simulations
 test-fast: ## Run only the fast tests (skip the simulations)
 	NOT_CRAN=false $(RSCRIPT) -e 'devtools::test()'
 
+# Only the prototypes use Rcpp. The package uses R's native interface.
+# Keep the compiler's usual rules for rounding and summation order.
+.PHONY: test-prototypes benchmark-direct
+test-prototypes benchmark-direct: export PKG_CXXFLAGS += -O2
+
+test-prototypes: ## Compile and test the development samplers (requires ../RItools)
+	$(RSCRIPT) --vanilla dev/block-benchmark/test-compiled.R
+	@for f in dev/outcome-tests/test-*.R; do \
+	  echo "$$f"; $(RSCRIPT) --vanilla "$$f" || exit 1; \
+	done
+
+benchmark-direct: ## Time full permutation tests with one outcome and libcoin (CSV on stdout)
+	@OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 $(RSCRIPT) --vanilla dev/outcome-tests/time-direct.R
+
 check: document ## R CMD check via devtools (the gate before a change is done)
 	$(RSCRIPT) -e 'devtools::check()'
 

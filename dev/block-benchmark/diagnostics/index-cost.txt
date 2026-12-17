@@ -1,0 +1,12 @@
+RItools reference checks passed
+R sampler agrees with the assignment and balance-test references.
+Compiled sampler agrees with the assignment and balance-test references.
+901 Rejection 1.559 
+901 Rounding 0.814 
+902 Rounding 0.818 
+902 Rejection 1.57 
+Warning messages:
+1: In set.seed(seed, sample.kind = kind) :
+  non-uniform 'Rounding' sampler used
+2: In set.seed(seed, sample.kind = kind) :
+  non-uniform 'Rounding' sampler used

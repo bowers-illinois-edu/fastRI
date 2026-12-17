@@ -1,0 +1,188 @@
+--- a/R/compiled-batches.R
++++ b/R/compiled-batches.R
+@@ -1,4 +1,4 @@
+-check_sampler <- function(sampler, choices = c("R", "cpp", "cpp_smaller", "cpp_auto")) {
++check_sampler <- function(sampler, choices = c("R", "cpp", "cpp_smaller", "cpp_auto", "cpp_rule")) {
+   if (!is.character(sampler) || length(sampler) != 1L ||
+       !sampler %in% choices) {
+     stop("`sampler` must be one of ", paste(choices, collapse = ", "),
+@@ -9,6 +9,9 @@
+ # Use the registered symbols directly for assignments and sums. Looking
+ # them up at draw time also lets a saved generator resume in a new session.
+ compiled_draw <- function(sampler, rows, widths, counts, size, integers, scores) {
++  if (sampler == "cpp_rule") {
++    return(.Call(C_rule_batch, rows, widths, counts, size, integers, scores))
++  }
+   if (sampler == "cpp_auto") {
+     return(.Call(C_auto_batch, rows, widths, counts, size, integers, scores))
+   }
+--- a/R/blocked-randomization.R
++++ b/R/blocked-randomization.R
+@@ -13,7 +13,7 @@
+   }
+   check_batch_size(batch_size)
+   check_storage(storage)
+-  check_sampler(sampler, c("R", "cpp", "cpp_pairs", "cpp_smaller", "cpp_auto"))
++  check_sampler(sampler, c("R", "cpp", "cpp_pairs", "cpp_smaller", "cpp_auto", "cpp_rule"))
+   # Only cpp_pairs is unavailable through complete randomization.
+   # Both cpp_smaller and cpp_auto use the same pair draw in either call.
+   if (length(blocks) == 1L && sampler != "cpp_pairs") {
+--- a/R/sample-rank-sums.R
++++ b/R/sample-rank-sums.R
+@@ -90,7 +90,7 @@
+ #' @export
+ sample_rank_sums <- function(scores, treatment, nperm, strata = NULL,
+                              sampler = "cpp") {
+-  check_sampler(sampler, c("cpp", "cpp_pairs", "cpp_smaller", "cpp_auto"))
++  check_sampler(sampler, c("cpp", "cpp_pairs", "cpp_smaller", "cpp_auto", "cpp_rule"))
+   n <- length(treatment)
+   if (!is_count(nperm) || nperm > .Machine$integer.max) {
+     stop("`nperm` must be a nonnegative whole number of matrix rows.", call. = FALSE)
+--- a/src/assignment_batch.cpp
++++ b/src/assignment_batch.cpp
+@@ -15,7 +15,7 @@
+ 
+ namespace {
+ 
+-enum class Sampler { original, pairs, smaller, automatic };
++enum class Sampler { original, pairs, smaller, automatic, rule };
+ using Rank = std::uint64_t;
+ constexpr int limit = 56;
+ constexpr int chunk = 10;
+@@ -72,15 +72,29 @@
+   }
+ }
+ 
+-// The same rule determines which workspace to allocate and which
+-// method to use. Compare fractions exactly even for large R matrices.
+-// See docs/auto-sampler.md for the timings behind the 45% cutoff.
+-bool use_fair_labels(int n, int k, Sampler sampler) {
++// Only in this study, cpp and cpp_pairs force the two different starts.
++// Use the same decision for allocating workspace and for sampling.
++enum class Start { direct, fair, eighths };
++
++Start start_for(int n, int k, Sampler sampler) {
+   if (n <= limit) {
+-    return false;
++    return Start::direct;
+   }
+-  return k == n - k ||
+-         (sampler == Sampler::automatic && 20LL * std::min(k, n - k) >= 9LL * n);
++  const long long minority = std::min(k, n - k);
++  if (sampler == Sampler::rule) {
++    if (100 * minority < 32LL * n) {
++      return Start::direct;
++    }
++    return 100 * minority <= 43LL * n ? Start::eighths : Start::fair;
++  }
++  if (sampler == Sampler::pairs) {
++    return Start::eighths;
++  }
++  if (sampler == Sampler::original || k == n - k ||
++      (sampler == Sampler::automatic && 20 * minority >= 9LL * n)) {
++    return Start::fair;
++  }
++  return Start::direct;
+ }
+ 
+ template<typename Output>
+@@ -92,14 +106,15 @@
+     }
+   } else if (n <= limit) {
+     numbered_subset(n, k, output);
+-  } else if (use_fair_labels(n, k, sampler)) {
++  } else if (start_for(n, k, sampler) == Start::eighths) {
++    corrected_subset<true>(n, k, words, output);
++  } else if (start_for(n, k, sampler) == Start::fair) {
+     corrected_subset(n, k, words, output);
+   } else {
+     // Keep the unselected rows at the front of a reusable pool. Each
+     // choice removes one row just as in sample.int without replacement.
+     std::iota(pool, pool + n, 0);
+-    const bool smaller = sampler == Sampler::smaller || sampler == Sampler::automatic;
+-    const bool controls = smaller && k > n - k;
++    const bool controls = k > n - k;
+     const int draws = controls ? n - k : k;
+     if (!controls) {
+       for (int i = 0; i < n; ++i) {
+@@ -127,7 +142,7 @@
+                   const int* widths, const int* counts, int* pool, unsigned* words,
+                   bool varies, int npairs, Sampler sampler) {
+   // Keep pair and other block offsets in the original sampling layout.
+-  // The original sampler and studies without pairs need no extra storage.
++  // All study methods use the same pair-first order.
+   int* pairs = nullptr;
+   int* others = nullptr;
+   int* offsets = nullptr;
+@@ -211,10 +226,10 @@
+     if (k > 0 && k < width) {
+       varies = true;
+       // A block of two with fixed treatment must consume no random bits.
+-      if (sampler != Sampler::original && width == 2) {
++      if (width == 2) {
+         ++npairs;
+       }
+-      if (use_fair_labels(width, k, sampler)) {
++      if (start_for(width, k, sampler) != Start::direct) {
+         word_count = std::max(word_count, 1 + (width - 1) / bits);
+       } else if (width > limit) {
+         pool_size = std::max(pool_size, width);
+@@ -288,3 +303,8 @@
+                 SEXP integers, SEXP scores) {
+   return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::automatic);
+ }
++
++SEXP rule_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
++                SEXP integers, SEXP scores) {
++  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::rule);
++}
+--- a/src/exact_rank_sums.cpp
++++ b/src/exact_rank_sums.cpp
+@@ -13,6 +13,7 @@
+ SEXP pair_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+ SEXP smaller_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+ SEXP auto_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
++SEXP rule_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+ 
+ namespace {
+ 
+@@ -111,6 +112,7 @@
+   {"C_pair_batch", reinterpret_cast<DL_FUNC>(&pair_batch), 6},
+   {"C_smaller_batch", reinterpret_cast<DL_FUNC>(&smaller_batch), 6},
+   {"C_auto_batch", reinterpret_cast<DL_FUNC>(&auto_batch), 6},
++  {"C_rule_batch", reinterpret_cast<DL_FUNC>(&rule_batch), 6},
+   {"C_exact_linear_tail", reinterpret_cast<DL_FUNC>(&exact_linear_tail), 7},
+   {"C_exact_rank_sums", reinterpret_cast<DL_FUNC>(&exact_sums), 3},
+   {nullptr, nullptr, 0}
+--- a/src/fair_labels.h
++++ b/src/fair_labels.h
+@@ -8,15 +8,26 @@
+ namespace {
+ constexpr int bits = 30;
+ 
+-// Each word gives 30 fair labels. Discard unused labels so that changing
++// Each word holds up to 30 labels. Discard unused labels so that changing
+ // the batch size or a neighboring block cannot change the next draw.
+-template<typename Output>
++template<bool eighths = false, typename Output>
+ void corrected_subset(int n, int target, unsigned* words, Output output) {
+   const int length = 1 + (n - 1) / bits;
+   int treated = 0;
+   for (int i = 0; i < length; ++i) {
+     const int width = std::min(bits, n - i * bits);
+-    const unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
++    unsigned word = static_cast<unsigned>(R_unif_index(1u << bits));
++    if (eighths) {
++      // The first bit must be set and at least one of two others set.
++      // Three of eight triples qualify. At 60% the marks are controls.
++      const unsigned b = static_cast<unsigned>(R_unif_index(1u << bits));
++      const unsigned c = static_cast<unsigned>(R_unif_index(1u << bits));
++      word &= b | c;
++      if (target > n - target) {
++        word = ~word;
++      }
++    }
++    // Mask after complementing so scoring cannot read beyond this block.
+     words[i] = word & ((1u << width) - 1);
+     treated += static_cast<int>(std::bitset<bits>(words[i]).count());
+   }

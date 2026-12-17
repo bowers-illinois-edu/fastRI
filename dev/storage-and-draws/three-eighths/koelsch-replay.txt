@@ -1,0 +1,28 @@
+timed current 4000 auto_test
+timed prototype 4000 auto_test
+timed current 4000 libcoin_test
+timed prototype 4000 cpp_auto
+timed current 4000 cpp_auto
+timed current 4000 auto_sums
+timed prototype 4000 auto_sums
+timed prototype 6000 auto_test
+timed current 6000 libcoin_test
+timed current 6000 auto_test
+timed current 6000 cpp_auto
+timed prototype 6000 cpp_auto
+timed prototype 6000 auto_sums
+timed current 6000 auto_sums
+timed current 5280 libcoin_test
+timed current 5280 auto_test
+timed prototype 5280 auto_test
+timed prototype 5280 cpp_auto
+timed current 5280 cpp_auto
+timed current 5280 auto_sums
+timed prototype 5280 auto_sums
+verified current 4000
+verified prototype 4000
+verified prototype 6000
+verified current 6000
+verified current 5280
+verified prototype 5280
+finished

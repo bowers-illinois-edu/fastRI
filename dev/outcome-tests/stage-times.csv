@@ -1,0 +1,7 @@
+seed,method,seconds,p_value
+901,generate,10.123,NA
+901,complete,12,0.1275872
+901,libcoin,7.815,0.1296
+902,libcoin,7.808,0.1277
+902,complete,12.028,0.1309869
+902,generate,10.133,NA

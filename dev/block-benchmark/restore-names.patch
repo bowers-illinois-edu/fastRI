@@ -1,0 +1,15 @@
+--- new
++++ old
+@@ -26,10 +26,8 @@
+   # Fixed blocks keep their observed labels and consume no random numbers.
+   varies <- counts > 0 & counts < lengths(blocks)
+   blocks <- blocks[varies]
+-  # We index both vectors by position. Drop names once so R need not
+-  # copy a block label for each subset draw.
+-  counts <- unname(counts[varies])
+-  widths <- lengths(blocks, use.names = FALSE)
++  counts <- counts[varies]
++  widths <- lengths(blocks)
+   template <- as.numeric(treatment)
+   template[unlist(blocks, use.names = FALSE)] <- 0
+ 
