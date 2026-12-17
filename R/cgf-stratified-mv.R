@@ -30,14 +30,15 @@
 #' @export
 fastperm_linear_cgf_mv <- function(scores, treatment, strata) {
   scores <- as.matrix(scores)
-  treatment <- as.numeric(treatment); strata <- as.factor(strata)
+  treatment <- as.numeric(treatment)
   n <- nrow(scores); d <- ncol(scores)
-  if (length(treatment) != n || length(strata) != n)
+  if (length(treatment) != n || length(strata) != n) {
     stop("`scores` rows, `treatment`, and `strata` must describe the same units.",
          call. = FALSE)
+  }
 
-  idx <- split(seq_len(n), strata)
-  mb  <- unname(vapply(idx, function(ix) sum(treatment[ix]), numeric(1)))
+  idx <- assignment_blocks(treatment, strata)
+  mb  <- unname(vapply(idx, function(ix) { sum(treatment[ix]) }, numeric(1)))
   nb  <- unname(lengths(idx))
 
   ## exact mean vector and covariance (Strasser-Weber), summed over strata

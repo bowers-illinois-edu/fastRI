@@ -284,9 +284,10 @@ fastperm_spa_quadratic <- function(scores, treatment, strata,
          "representations.", call. = FALSE)
   scoresY <- scores %*% rotr                             # n x r rotated scores
   muy     <- as.numeric(crossprod(rotr, mu))             # rotr' mu = E[T_y] in range
-  idx     <- split(seq_len(nrow(scores)), as.factor(strata))
+  # The rotated scores must use the same strata as the covariance.
   tcounts <- as.numeric(treatment)
-  mb      <- unname(vapply(idx, function(ix) sum(tcounts[ix]), numeric(1)))
+  idx     <- assignment_blocks(tcounts, strata)
+  mb      <- unname(vapply(idx, function(ix) { sum(tcounts[ix]) }, numeric(1)))
   nb      <- unname(lengths(idx))
   KQ      <- .make_KQ_quad(scoresY, idx, mb, nb, muy, .tensor_normal(nodes, r))
   tail    <- .quad_spa_upper(KQ, q_obs, sum(lambda), lambda)

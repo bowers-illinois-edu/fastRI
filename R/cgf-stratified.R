@@ -34,6 +34,55 @@
   logp[m + 1]
 }
 
+# Only the units tied at the cutoff leave a choice. For example, to
+# maximize the sum we must treat everyone strictly above the cutoff.
+# Count ways to fill the remaining places without enumerating subsets.
+.linear_endpoints <- function(score, treatment, idx, mb) {
+  # An assignment attains a global extreme only if it does so in every
+  # stratum. Keep that fact even when R rounds different totals alike.
+  observed_min <- observed_max <- TRUE
+  low <- high <- as.logical(treatment)
+  log_min <- log_max <- numeric(length(idx))
+  for (b in seq_along(idx)) {
+    ix <- idx[[b]]
+    n <- length(ix)
+    m <- mb[b]
+    if (m == 0 || m == n) {
+      next
+    }
+
+    x <- score[ix]
+    ranked <- order(x)
+    bottom <- x[ranked[m]]
+    top <- x[ranked[n - m + 1]]
+    log_total <- lchoose(n, m)
+    log_min[b] <- lchoose(sum(x == bottom), m - sum(x < bottom)) - log_total
+    log_max[b] <- lchoose(sum(x == top), m - sum(x > top)) - log_total
+
+    # Keep the observed rows whenever they already attain an extreme,
+    # including ties. Sum once in input order as in fastperm_spa_linear().
+    # Adding rounded stratum totals can put the observation outside
+    # the computed range even with scores like 0.1, 0.2 and 0.3.
+    treated <- as.logical(treatment[ix])
+    if (max(x[treated]) > min(x[!treated])) {
+      observed_min <- FALSE
+      low[ix] <- FALSE
+      low[ix[ranked[seq_len(m)]]] <- TRUE
+    }
+    if (min(x[treated]) < max(x[!treated])) {
+      observed_max <- FALSE
+      high[ix] <- FALSE
+      high[ix[ranked[n - seq_len(m) + 1]]] <- TRUE
+    }
+  }
+
+  # Independent strata give a product. Add logs so even an extreme
+  # attained by just one assignment in 2^1100 has a finite log probability.
+  list(supmin = sum(score[low]), supmax = sum(score[high]),
+       log_p_min = sum(log_min), log_p_max = sum(log_max),
+       observed_min = observed_min, observed_max = observed_max)
+}
+
 #' Exact CGF of a linear statistic under the within-stratum permutation null
 #'
 #' Builds the cumulant generating function of the linear statistic
@@ -50,39 +99,41 @@
 #' @param strata factor or vector of stratum labels, the same length as `score`.
 #' @return an object of class `fastperm_cgf`: a list with `cgf`, `d1`, `d2`
 #'   (closures in `theta`), and the scalars `mean`, `variance`, `supmin`,
-#'   `supmax`.
+#'   `supmax`, `log_p_min` and `log_p_max`. The last two give the natural
+#'   logs of the probabilities of attaining the minimum and maximum.
+#'   We count all choices tied at each cutoff using the supplied scores.
+#'   Two logical values, `observed_min` and `observed_max`, indicate whether
+#'   the observed assignment attains each extreme. Both are true if the
+#'   treated sum is constant over all assignments.
 #' @examples
 #' score <- c(1, 2, 3, 4)
 #' cg <- fastperm_linear_cgf(score, c(0, 1, 0, 1), rep(1, 4))
 #' cg$mean
 #' @export
 fastperm_linear_cgf <- function(score, treatment, strata) {
-  score <- as.numeric(score); treatment <- as.numeric(treatment)
-  strata <- as.factor(strata)
+  score <- as.numeric(score)
+  treatment <- as.numeric(treatment)
   n <- length(score)
-  if (length(treatment) != n || length(strata) != n)
+  if (length(treatment) != n || length(strata) != n) {
     stop("`score`, `treatment`, and `strata` must describe the same units.",
          call. = FALSE)
+  }
 
-  idx <- split(seq_len(n), strata)
+  idx <- assignment_blocks(treatment, strata)
   ## unname so the accumulated scalars (mean, variance, support, CGF) do not
   ## inherit stratum labels from the split
-  mb  <- unname(vapply(idx, function(ix) sum(treatment[ix]), numeric(1)))
+  mb  <- unname(vapply(idx, function(ix) { sum(treatment[ix]) }, numeric(1)))
   nb  <- unname(lengths(idx))
 
-  ## exact moments and support, accumulated over the independent strata
-  mean0 <- 0; var0 <- 0; smax <- 0; smin <- 0
+  endpoints <- .linear_endpoints(score, treatment, idx, mb)
+  mean0 <- 0
+  var0 <- 0
   for (b in seq_along(idx)) {
     ix <- idx[[b]]; c <- score[ix]; m <- mb[b]; nbb <- nb[b]
     mean0 <- mean0 + (m / nbb) * sum(c)
     if (nbb > 1 && m > 0 && m < nbb) {
       w <- m * (nbb - m) / (nbb * (nbb - 1))      # finite-population factor
       var0 <- var0 + w * sum((c - mean(c))^2)
-    }
-    if (m > 0L) {                                 # support: top/bottom m scores
-      sc <- sort(c)                               # ascending
-      smax <- smax + sum(sc[(nbb - m + 1L):nbb])
-      smin <- smin + sum(sc[1L:m])
     }
   }
 
@@ -104,8 +155,8 @@ fastperm_linear_cgf <- function(score, treatment, strata) {
   d1 <- function(theta) (cgf(theta + h) - cgf(theta - h)) / (2 * h)
   d2 <- function(theta) (cgf(theta + h) - 2 * cgf(theta) + cgf(theta - h)) / h^2
 
-  structure(list(cgf = cgf, d1 = d1, d2 = d2, mean = mean0, variance = var0,
-                 supmin = smin, supmax = smax), class = "fastperm_cgf")
+  moments <- list(cgf = cgf, d1 = d1, d2 = d2, mean = mean0, variance = var0)
+  structure(c(moments, endpoints), class = "fastperm_cgf")
 }
 
 #' @export

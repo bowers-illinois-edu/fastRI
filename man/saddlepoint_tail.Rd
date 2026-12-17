@@ -19,11 +19,17 @@ saddlepoint_tail(cgf, t, lower.tail = FALSE, log.p = FALSE)
 a probability in \verb{[0, 1]} (or its log if \code{log.p = TRUE}).
 }
 \description{
-Inverts a \code{\link[=fastperm_linear_cgf]{fastperm_linear_cgf()}} object into a one-sided permutation tail
-probability \code{P(T >= t)} (default) or \code{P(T <= t)}, using the Lugannani-Rice
-saddlepoint approximation. Probabilities outside the statistic's support are
-returned exactly (0 or 1). The small tail is computed in log space, so
-\code{log.p = TRUE} returns accurate values far past the reach of simulation.
+Computes \code{P(T >= t)} (default) or \code{P(T <= t)}. At the minimum and
+maximum possible sums, fastRI counts all assignments that attain
+the extreme, including ties. Both tails equal one for a constant sum.
+Outside the range the probability is zero or one. For thresholds
+strictly inside the range, fastRI uses the Lugannani-Rice saddlepoint
+approximation. For very small probabilities use \code{log.p = TRUE}.
+}
+\details{
+If distinct extremes both round to \code{t}, fastRI reports a precision
+error. For a one-sided test at an observed extreme, \code{\link[=fastperm_spa_linear]{fastperm_spa_linear()}}
+can identify the extreme using the treatment labels.
 }
 \examples{
 cg <- fastperm_linear_cgf(c(1, 2, 3, 4), c(0, 1, 0, 1), rep(1, 4))

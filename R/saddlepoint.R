@@ -8,8 +8,8 @@
 ## stay accurate, and obtain the large side by complement.
 
 ## solve K'(theta_hat) = t; K is convex so K' is increasing and the root is
-## unique for t strictly inside the support. The bracket is capped so a t at the
-## support edge returns a large finite theta instead of diverging.
+## unique for t strictly inside the support. At an extreme no finite
+## solution exists, so saddlepoint_tail() handles both endpoints first.
 .solve_saddle <- function(cg, t) {
   mu0 <- cg$mean; d1 <- cg$d1
   if (abs(t - mu0) < 1e-9) return(0)
@@ -48,11 +48,16 @@
 
 #' Saddlepoint tail probability of a linear statistic
 #'
-#' Inverts a [fastperm_linear_cgf()] object into a one-sided permutation tail
-#' probability `P(T >= t)` (default) or `P(T <= t)`, using the Lugannani-Rice
-#' saddlepoint approximation. Probabilities outside the statistic's support are
-#' returned exactly (0 or 1). The small tail is computed in log space, so
-#' `log.p = TRUE` returns accurate values far past the reach of simulation.
+#' Computes `P(T >= t)` (default) or `P(T <= t)`. At the minimum and
+#' maximum possible sums, fastRI counts all assignments that attain
+#' the extreme, including ties. Both tails equal one for a constant sum.
+#' Outside the range the probability is zero or one. For thresholds
+#' strictly inside the range, fastRI uses the Lugannani-Rice saddlepoint
+#' approximation. For very small probabilities use `log.p = TRUE`.
+#'
+#' If distinct extremes both round to `t`, fastRI reports a precision
+#' error. For a one-sided test at an observed extreme, [fastperm_spa_linear()]
+#' can identify the extreme using the treatment labels.
 #'
 #' @param cgf a `fastperm_cgf` object from [fastperm_linear_cgf()].
 #' @param t the value at which to evaluate the tail.
@@ -65,19 +70,46 @@
 #' @export
 saddlepoint_tail <- function(cgf, t, lower.tail = FALSE, log.p = FALSE) {
   cg <- cgf
-  if (!inherits(cg, "fastperm_cgf"))
+  if (!inherits(cg, "fastperm_cgf")) {
     stop("`cgf` must be a fastperm_cgf object from fastperm_linear_cgf().", call. = FALSE)
-  mu0 <- cg$mean
-  if (!lower.tail) {                               # P(T >= t)
-    lp <- if (t > cg$supmax) -Inf
-          else if (t <= cg$supmin) 0
-          else if (t >= mu0) .lr_upper_log(cg, t)
-          else log1p(-exp(.lr_lower_log(cg, t)))   # > 0.5, by complement
-  } else {                                         # P(T <= t)
-    lp <- if (t < cg$supmin) -Inf
-          else if (t >= cg$supmax) 0
-          else if (t <= mu0) .lr_lower_log(cg, t)
-          else log1p(-exp(.lr_upper_log(cg, t)))
   }
-  if (log.p) lp else exp(lp)
+
+  # A numeric threshold alone cannot identify which extreme the caller
+  # meant. For older objects without the indicators, use the variance.
+  if (t == cg$supmin && t == cg$supmax) {
+    constant <- if (is.null(cg$observed_min)) {
+      cg$variance == 0
+    } else {
+      cg$observed_min && cg$observed_max
+    }
+    if (!constant) {
+      stop("Insufficient precision: the minimum and maximum both round to the threshold.",
+           call. = FALSE)
+    }
+  }
+
+  # Include equality in both tails. If the sum is constant, both
+  # inequalities hold with probability one at its only possible value.
+  if ((!lower.tail && t > cg$supmax) || (lower.tail && t < cg$supmin)) {
+    lp <- -Inf
+  } else if ((!lower.tail && t <= cg$supmin) || (lower.tail && t >= cg$supmax)) {
+    lp <- 0
+  } else if (t == cg$supmin || t == cg$supmax) {
+    lp <- if (lower.tail) { cg$log_p_min } else { cg$log_p_max }
+    if (is.null(lp)) {
+      stop("Rebuild `cgf` with fastperm_linear_cgf() to compute exact tails at the extremes.",
+           call. = FALSE)
+    }
+  } else if (lower.tail) {
+    if (t <= cg$mean) {
+      lp <- .lr_lower_log(cg, t)
+    } else {
+      lp <- log1p(-exp(.lr_upper_log(cg, t)))
+    }
+  } else if (t >= cg$mean) {
+    lp <- .lr_upper_log(cg, t)
+  } else {
+    lp <- log1p(-exp(.lr_lower_log(cg, t)))
+  }
+  if (log.p) { lp } else { exp(lp) }
 }

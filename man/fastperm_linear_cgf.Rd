@@ -18,7 +18,12 @@ define the permutation null.}
 \value{
 an object of class \code{fastperm_cgf}: a list with \code{cgf}, \code{d1}, \code{d2}
 (closures in \code{theta}), and the scalars \code{mean}, \code{variance}, \code{supmin},
-\code{supmax}.
+\code{supmax}, \code{log_p_min} and \code{log_p_max}. The last two give the natural
+logs of the probabilities of attaining the minimum and maximum.
+We count all choices tied at each cutoff using the supplied scores.
+Two logical values, \code{observed_min} and \code{observed_max}, indicate whether
+the observed assignment attains each extreme. Both are true if the
+treated sum is constant over all assignments.
 }
 \description{
 Builds the cumulant generating function of the linear statistic
