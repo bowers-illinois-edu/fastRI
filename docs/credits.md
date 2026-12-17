@@ -24,6 +24,36 @@ the compiler sees that field in use even when assertions are disabled.
 We used Rcpp in the [prototype](../dev/revdoor/README.md).
 The installed function calls C++ through R's native interface.
 
+## Computing one exact tail
+
+[Mehta, Patel and Senchaudhuri (1992)](assignment-lattice.md)
+showed how to group tied scores and discard partial sums that
+cannot reach a threshold. In [our C++ calculation](../src/exact_linear_tail.cpp)
+we also add the probability of all remaining choices when even
+the smallest possible completion reaches the threshold.
+
+We use R's `dhyper` for the probability of treating a given
+number of units among those with the same score, conditional
+on the number of units we still need to treat in the stratum.
+This lets us compute the probability even when R cannot store
+the number of assignments. See [the examples and comparison
+with enumeration](interior-tails.md).
+
+## Exact tests and draws from tables of counts
+
+We compared [time and peak memory](exact-coin.md) with the
+Streitberg and Roehmel shift algorithm in coin. We adopted
+[their array layout](codeberg.md) for consecutive sums. In
+[fastRI](../src/exact_table.h) we store probabilities in two
+arrays so that we can still discard partial choices when all
+completions qualify or none do. We [compared these arrays with
+our previous method](exact-arrays.md) in the same build.
+For tied scores we also want to compare with the libcoin method
+that draws tables within strata. We previously timed its method
+for individual rows. The [Codeberg source notes](codeberg.md) credit
+the authors of coin, libcoin, wilcox, smirnov, inum, free1way and
+lehmann and link each idea to the code we read.
+
 ## Preserving ties and combining tests
 
 Xinran Li and Luke Miratrix wrote [RIQITE](https://github.com/li-xinran/RIQITE).
@@ -59,6 +89,83 @@ For other large blocks we follow the sampling method in R's
 last available unit into the chosen position. Both methods use
 R's `R_unif_index()` to generate uniform integers.
 
+In [fastRI 0.0.0.9006](auto-sampler.md) we extended our
+[fair-label method](complete-sampler.md) to nearby unequal allocations.
+We used the [five-unit calculation](near-balance.md#tests-for-the-proposed-change)
+to check equal probabilities. The [timings](../dev/smaller-group/range/README.md)
+guided our choice between the two methods in `cpp_auto`.
+
+For the [40% and 60% examples](storage-and-draws.md) we considered
+a change to our initial labels. We combined three fair bits to mark
+each unit with probability 3/8. We adapted [our enumeration for
+fair labels](../dev/smaller-group/near-balance/test-unequal.R) to
+[count the unequal probabilities of different starts](../dev/storage-and-draws/test-three-bits.R).
+We [implemented the 3/8 start](../dev/storage-and-draws/three-eighths/eighths.patch)
+in a separate copy of fastRI. We reused our uniform correction method
+and [timed both builds against libcoin](three-eighths.md).
+For the [32 allocations](sampler-range.md) we reused these methods
+and extended [our calculation of expected calls](../dev/smaller-group/near-balance/expected.R)
+to [both starting probabilities](../dev/storage-and-draws/range/analysis.R).
+We used the same [comparison of cutoff pairs](../dev/storage-and-draws/range/switch.R)
+for [smaller strata](sampler-strata.md). We implemented the cutoff rule
+in a [private C++ build](../dev/storage-and-draws/strata/strata.patch).
+We kept the same cutoffs in `cpp_rule`. We derived the [expected number
+of random integer draws](sampler-switching.md) for each method and
+compared those predictions with the measured times.
+
+## Drawing controls when most units receive treatment
+
+In [the earlier study without pairs](mixed-strata.md), libcoin took
+less time than fastRI. We counted how often we asked R to select
+a unit in each stratum. When we treat 90 of 100 units, we can
+select ten controls instead. Each possible set of ten controls
+leaves exactly one set of 90 treated units. If we draw the controls
+uniformly, every treated set has the same probability. This argument
+assumes a fixed treated count. It does not establish how to sample
+under unequal treatment odds.
+
+Luc Devroye recommended sampling the complement when the sample
+exceeds half the population in [Non-Uniform Random Variate Generation,
+chapter XII, "Random Sampling" (1986)](https://doi.org/10.1007/978-1-4613-8643-8_12),
+[section 2, p. 615](https://www.cs.fsu.edu/~mascagni/Devroye.pdf#page=629).
+We found that reference after testing the prototype.
+
+We used the partial shuffle in [R Core Team's R 4.6.2 source](https://svn.r-project.org/R/tags/R-4-6-2/src/main/random.c)
+for sampling without replacement. In lines 543--549 R draws a
+position uniformly, saves the selected unit and moves the last
+available unit into its place. In the [fastRI prototype](../dev/smaller-group/smaller.patch)
+we use the rows left at the front of that same array to identify
+the treated units. We can return their labels or add their scores
+directly. If we subtract the control sum from a rounded total,
+we can [lose ties at the observed statistic](assignment-theory.md#reproducibility-and-ties).
+
+For [strata with few treated units](reuse-validation.md) we
+adapted this partial shuffle in fastRI. We record each changed
+position in the last slot of the list before shortening it.
+We [restore those positions](reuse-units.md) before the next
+draw. We tested the [C++ implementation](../src/reuse_pool.h)
+against R's `sample.int()`.
+
+In each group of 500 units we used a partial shuffle in four
+strata. Across those four strata we reduced calls to `R_unif_index()` from $19+10+90+87=206$ to
+$19+10+10+36=75$ per assignment. We changed only the last two
+strata. We still visit every treated unit to sum its score.
+
+The [timing results](smaller-group-timing.md) compare two builds
+that differ only in that shuffle. We timed the full upper-tail test
+of one treated sum as well as the assignments and sums separately.
+We saw no improvement in studies with pairs alone.
+The [benchmark scripts and data](../dev/smaller-group/timing/README.md)
+record the designs, seeds, compilers and memory measurements.
+The [prototype tests](../dev/smaller-group/test-smaller-group.R)
+cover both orders of every possible pair of controls in 57 units.
+
+We then [timed the public option](public-sampler-timing.md) in the
+same designs. In the mixed study we compared `cpp_smaller` with
+`cpp_pairs` to measure the change from sampling controls while
+keeping the pair method fixed. We saved the [scripts and individual
+timings](../dev/smaller-group/public/README.md).
+
 ## Comparing whole tests
 
 Jake Bowers, Mark Fredrickson and Ben Hansen wrote
@@ -69,8 +176,9 @@ we could reproduce the assignments, statistics and p-values in the
 [balance test](blocked-speed.md) for the same seed.
 
 Torsten Hothorn and Henric Winell wrote
-[libcoin](https://github.com/cran/libcoin/blob/e938c6d6c7d2e40866361895f4d02a57e8ebe5c2/src/libcoin.c).
-They group rows by block once and compute linear statistics in C.
+[libcoin 1.0-13](https://github.com/cran/libcoin/blob/e938c6d6c7d2e40866361895f4d02a57e8ebe5c2/src/libcoin.c#L7214-L7264).
+They group rows by block once. For each draw they permute within
+blocks and compute linear statistics in C.
 After [reading their code](libcoin-source.md) we tried adding the
 treated outcomes as we selected units. We timed that change in
 [tests of a treated sum](direct-sums.md).
@@ -84,3 +192,13 @@ digits before CMRSS compares those sums.
 The [survey of other packages](permutation-methods.md) records
 comparisons and ideas we have yet to test, including ways to estimate
 tail probabilities without visiting every assignment.
+
+## Choosing a row with equal probability
+
+We compared the [integer sampling code in Rfast and Rfast2](integer-draws.md)
+with R's default method. M. E. O'Neill explains why taking a
+remainder can favor some rows. Daniel Lemire gives a way to
+avoid this bias using multiplication and rejection. Nevin
+Brackett-Rozinsky and Daniel Lemire also show how to draw
+several row numbers from one random integer. We [timed a private implementation](integer-timing.md)
+of the single-row conversion on the laptop and Koelsch.

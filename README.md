@@ -11,7 +11,7 @@ built today.
 
 ## Status
 
-Version 0.0.0.9005. Researchers can sample treated rank sums under
+Version 0.0.0.9006. Researchers can sample treated rank sums under
 complete or blocked randomization and enumerate them under complete
 randomization. They can draw and replay assignments in batches for
 other test statistics. They can also obtain saddlepoint p-values
@@ -20,7 +20,13 @@ Both assignment generators default to `sampler = "R"`.
 For C++ draws, both accept `sampler = "cpp"`, the default for
 `sample_rank_sums()`. For studies with matched pairs, use
 `sampler = "cpp_pairs"` in `blocked_randomization_batches()`
-or `sample_rank_sums()`.
+or `sample_rank_sums()`. All three functions accept
+`sampler = "cpp_smaller"` to combine the pair method with faster
+draws in large strata where most units receive treatment.
+Use `sampler = "cpp_auto"` to choose the method separately for each
+stratum according to its size and the fraction treated.
+With `sampler = "cpp_rule"` we also use a [third method](docs/sampler-switching.md)
+for allocations such as 40% or 60% treated.
 
 See [the permutation memo](docs/permutations.md) for examples of
 enumeration, sampling, memory use and ties in the upper tail.
@@ -36,8 +42,8 @@ We credit the people behind the algorithms, code and comparisons in
 | `assignment_batches()` | Replay columns of a supplied matrix in order, including repeats |
 | `fastperm_linear_cgf()` | Exact CGF of a linear statistic under the within-stratum permutation null |
 | `fastperm_linear_cgf_mv()` | Joint CGF of a vector of linear statistics under the same null |
-| `saddlepoint_tail()` | Saddlepoint tail probability of a linear statistic |
-| `fastperm_spa_linear()` | Saddlepoint permutation p-value for a linear statistic |
+| `saddlepoint_tail()` | Compute a one-sided probability at a supplied threshold for a linear statistic |
+| `fastperm_spa_linear()` | Compute a permutation p-value for the observed treated sum |
 | `fastperm_spa_quadratic()` | Saddlepoint tail probability of a quadratic form |
 
 Not implemented: Tier 0 (deferral to Rosenbaum's packages), Tier 2
@@ -98,8 +104,66 @@ With `"cpp_pairs"` we use one random integer for up to 30 pairs
 with one treated member each. We draw treatment for these pairs
 first. We use the usual C++ method for all other strata.
 
-For complete randomization use
-`complete_randomization_batches(n, m, nperm, sampler = "cpp")`.
+With `"cpp_smaller"` we use the same method for pairs. In strata
+with more than 56 units and a treated majority, we draw the controls
+without replacement. With 90 of 100 treated we need just ten
+selections. We add the 90 treated scores directly to preserve ties.
+The [prototype timings](docs/smaller-group-timing.md) include
+designs with and without pairs.
+
+With `sampler = "cpp_smaller"`, `sample_rank_sums()` reuses
+the list of units within a call for each stratum with at least
+2,048 units and up to 2% treated. After each draw we restore the
+positions we changed. We draw the same units for the same seed.
+We chose these cutoffs from [timings on two computers](docs/reuse-validation.md).
+
+```r
+set.seed(902)
+draw <- complete_randomization_batches(100, 90, 10, sampler = "cpp_smaller")
+Z <- draw()
+set.seed(902)
+z <- as.numeric(1:100 <= 90)
+sums <- sample_rank_sums(1:100, z, 10, sampler = "cpp_smaller")
+stopifnot(identical(sums, crossprod(Z, 1:100)))
+```
+
+With `"cpp_auto"` we use the `"cpp_smaller"` method except in strata
+larger than 56 units with 45% through 55% treated, inclusive.
+There we start with independent fair labels. We switch randomly
+chosen units from the group with too many members until we reach
+the requested counts. We chose the cutoffs from [timings of full
+upper-tail tests](docs/auto-sampler.md). We keep all defaults unchanged.
+
+```r
+# Treat 49 of 100 in one stratum and 80 of 100 in the other.
+block <- rep(1:2, each = 100)
+z <- as.integer(rep(1:100, 2) <= c(49, 80)[block])
+scores <- rep(0:4, 40)
+set.seed(903)
+sums <- sample_rank_sums(scores, z, 10000, block, sampler = "cpp_auto")
+observed <- sum(scores[z == 1])
+(1 + sum(sums[, 1] >= observed)) / (1 + nrow(sums))
+```
+
+With `"cpp_rule"` we keep the same methods for pairs and strata of
+up to 56 units. In larger strata we use the fraction in the smaller
+group. Below 32% we select its members one at a time. From 32% through
+43% we mark each unit independently with probability 3/8. Above 43%
+we start with fair labels. After either start we switch uniformly
+chosen units to reach the required counts. We chose the cutoffs from
+[timings on two machines](docs/sampler-strata.md).
+
+```r
+# Treat 40 of 100. Draw the same assignments for labels and sums.
+z <- as.integer(1:100 <= 40)
+set.seed(904)
+draw <- complete_randomization_batches(100, 40, 100, sampler = "cpp_rule")
+Z <- draw()
+set.seed(904)
+sums <- sample_rank_sums(1:100, z, 100, sampler = "cpp_rule")
+stopifnot(identical(sums, crossprod(Z, 1:100)))
+```
+
 Changing the sampler can change the assignments for a given seed.
 Changing the batch size preserves them. See [the comparison of
 R and C++ draws](docs/cpp-samplers.md).
@@ -151,8 +215,24 @@ fastperm_spa_linear(score = y, treatment = trt, strata = strata)$p.value
 #> [1] 0.06052
 ```
 
-Expect `NaN` with a `sqrt(cg$d2(th))` warning when the observed assignment sits
-at or near the edge of the permutation support; see Known limitations.
+For one-sided tests at the smallest and largest possible treated sums,
+fastRI computes exact probabilities. Suppose we treat two of four
+units with scores 1, 2, 2, 3. We can reach the maximum sum of 5
+by treating the unit with score 3 and either unit with score 2.
+The upper-tail p-value is 2/6.
+
+```r
+y <- c(1, 2, 2, 3)
+z <- c(0, 1, 0, 1)
+fastperm_spa_linear(y, z, rep(1, 4), "greater")$p.value
+#> [1] 0.3333333
+```
+
+For independent strata, fastRI multiplies the probabilities of
+[attaining the extreme in each stratum](docs/tail-theory.md).
+For a probability too small for R to store, we can ask for its log
+with `saddlepoint_tail(cg, cg$supmax, log.p = TRUE)`, where
+`cg` is the result of `fastperm_linear_cgf(y, z, rep(1, 4))`.
 
 ## The four-tier dispatch (the plan)
 
@@ -175,18 +255,23 @@ grid rather than recompute at each Gamma. *Not implemented.*
 
 ## Known limitations
 
-**Coarse lattices.** The saddlepoint is a continuous approximation to a
-discrete permutation distribution. When the statistic takes few distinct
-values -- small strata, heavily tied or zero-inflated outcomes -- it is
-unreliable in the tail, in the anti-conservative direction, and it can fail
-outright at the extremes. On a worked example (10 matched pairs, a
-zero-inflated integer outcome, 19 distinct statistic values among 1024
-assignments), evaluated at every attainable assignment:
+When R stores the [minimum and maximum as the same number](docs/rounded-extremes.md),
+`fastperm_spa_linear()` can still identify an observed extreme
+from the treatment labels for a one-sided test. If an interior
+sum rounds to an extreme, fastRI reports a precision error.
+`saddlepoint_tail()` also reports a precision error when distinct
+extremes both round to the supplied threshold.
 
-- `fastperm_spa_linear()` returns `NaN` at the support maximum, which is the
-  assignment a real effect in a small stratum produces;
-- elsewhere in the tail it understates the exact p-value, returning 0.124
-  against an exact 0.188 and 0.174 against an exact 0.250.
+For thresholds strictly between the smallest and largest sums,
+fastRI still uses a continuous saddlepoint approximation. For
+two-sided tests we evaluate both tails at the observed distance
+from the mean. Either threshold can fall inside the range.
+
+When few sums are possible, the approximation can understate the
+p-value. For example, in 10 matched pairs with many zero outcomes
+we found 19 distinct sums among 1,024 assignments. At two interior
+thresholds we obtained 0.124 and 0.174. The exact p-values were
+0.188 and 0.250.
 
 There is a hard limit underneath this that no approximation can cross. A
 discrete permutation distribution has a smallest attainable p-value -- 0.0625
