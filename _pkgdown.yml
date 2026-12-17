@@ -12,6 +12,7 @@ reference:
 - title: Treatment assignments
   contents:
   - assignment_batches
+  - cluster_randomization_batches
   - exact_rank_sums
   - sample_rank_sums
 - title: Saddlepoint p-values
