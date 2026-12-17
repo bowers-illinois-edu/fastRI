@@ -6,7 +6,7 @@ holds each stratum's treated count fixed (a simple random sample of
 treated units within each stratum). The returned object carries the
 exact permutation mean, variance, and support of `T`, plus closures for
 `K(theta)` and its first two derivatives, which
-[`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastperm/reference/saddlepoint_tail.md)
+[`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md)
 inverts into a tail probability.
 
 ## Usage
@@ -35,7 +35,12 @@ fastperm_linear_cgf(score, treatment, strata)
 
 an object of class `fastperm_cgf`: a list with `cgf`, `d1`, `d2`
 (closures in `theta`), and the scalars `mean`, `variance`, `supmin`,
-`supmax`.
+`supmax`, `log_p_min` and `log_p_max`. The last two give the natural
+logs of the probabilities of attaining the minimum and maximum. We count
+all choices tied at each cutoff using the supplied scores. Two logical
+values, `observed_min` and `observed_max`, indicate whether the observed
+assignment attains each extreme. Both are true if the treated sum is
+constant over all assignments.
 
 ## Examples
 

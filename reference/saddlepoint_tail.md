@@ -1,12 +1,11 @@
 # Saddlepoint tail probability of a linear statistic
 
-Inverts a
-[`fastperm_linear_cgf()`](https://bowers-illinois-edu.github.io/fastperm/reference/fastperm_linear_cgf.md)
-object into a one-sided permutation tail probability `P(T >= t)`
-(default) or `P(T <= t)`, using the Lugannani-Rice saddlepoint
-approximation. Probabilities outside the statistic's support are
-returned exactly (0 or 1). The small tail is computed in log space, so
-`log.p = TRUE` returns accurate values far past the reach of simulation.
+Computes `P(T >= t)` (default) or `P(T <= t)`. At the minimum and
+maximum possible sums, fastRI counts all assignments that attain the
+extreme, including ties. Both tails equal one for a constant sum.
+Outside the range the probability is zero or one. For thresholds
+strictly inside the range, fastRI uses the Lugannani-Rice saddlepoint
+approximation. For very small probabilities use `log.p = TRUE`.
 
 ## Usage
 
@@ -19,7 +18,7 @@ saddlepoint_tail(cgf, t, lower.tail = FALSE, log.p = FALSE)
 - cgf:
 
   a `fastperm_cgf` object from
-  [`fastperm_linear_cgf()`](https://bowers-illinois-edu.github.io/fastperm/reference/fastperm_linear_cgf.md).
+  [`fastperm_linear_cgf()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_linear_cgf.md).
 
 - t:
 
@@ -36,6 +35,13 @@ saddlepoint_tail(cgf, t, lower.tail = FALSE, log.p = FALSE)
 ## Value
 
 a probability in `[0, 1]` (or its log if `log.p = TRUE`).
+
+## Details
+
+If distinct extremes both round to `t`, fastRI reports a precision
+error. For a one-sided test at an observed extreme,
+[`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
+can identify the extreme using the treatment labels.
 
 ## Examples
 

@@ -1,6 +1,12 @@
 # Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint
 
-This memo explains how `fastperm` computes the tail probability of a
+For examples with a single treated sum, see [Choosing an approximation
+for a permutation
+p-value](https://bowers-illinois-edu.github.io/fastRI/articles/choosing-an-approximation.md).
+We compare normal and saddlepoint p-values with exact probabilities near
+0.05 and farther into the tail.
+
+This memo explains how `fastRI` computes the tail probability of a
 quadratic-form test statistic under a within-stratum permutation null,
 why each step is built the way it is, and where each decision lives in
 the code and in the test suite. It is written to be read start to
@@ -28,7 +34,7 @@ treated count fixed.
 
 Three different tests are the same computation with a different $`M`$:
 
-- the `fastperm` omnibus combination uses $`M = \Sigma`$, a pooled
+- the `fastRI` omnibus combination uses $`M = \Sigma`$, a pooled
   covariance;
 - the `RItools` `balanceTest` omnibus $`d^2`$ of Hansen and
   Bowers (2008) uses $`M = V_d`$, the permutation covariance of $`T`$,
@@ -352,7 +358,7 @@ the skewness of $`e`$, as the theory predicts.
 
 ``` r
 
-library(fastperm)
+library(fastRI)
 # eight matched pairs; the second covariate is skewed (fibonacci), so the
 # permutation law of Q is non-normal and the Gaussian tail drifts
 scores <- cbind(rep(c(1, 2), 8) + rep(0:7, each = 2) * 0.4,

@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Fast Saddlepoint P-Values for Permutation Tests • fastperm</title>
+<title>Fast Randomization Inference • fastRI</title>
 <script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Fast Saddlepoint P-Values for Permutation Tests">
-<meta name="description" content="Computes p-values for permutation tests of the sharp null hypothesis from saddlepoint approximations to the permutation distribution, without drawing re-randomizations. Currently covers linear and quadratic test statistics when treatment is permuted within strata or matched sets. Importance sampling for other statistics and Rosenbaum-style sensitivity analysis over the Gamma bias parameter are planned and not yet implemented.">
-<meta property="og:description" content="Computes p-values for permutation tests of the sharp null hypothesis from saddlepoint approximations to the permutation distribution, without drawing re-randomizations. Currently covers linear and quadratic test statistics when treatment is permuted within strata or matched sets. Importance sampling for other statistics and Rosenbaum-style sensitivity analysis over the Gamma bias parameter are planned and not yet implemented.">
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Fast Randomization Inference">
+<meta name="description" content="Computes p-values for permutation tests of the sharp null hypothesis from saddlepoint approximations to the permutation distribution, without drawing re-randomizations. Currently covers linear and quadratic test statistics when treatment is permuted within strata or matched sets. Draws treatment assignments for individuals or whole clusters under complete or blocked randomization with R or C++ and replays supplied assignments in batches for user-defined statistics. Computes several treated rank sums on the same draws in C++ without storing the assignment matrix. Enumerates exact joint distributions of whole-number rank sums under complete randomization. Importance sampling for other statistics and Rosenbaum-style sensitivity analysis over the Gamma bias parameter are planned and not yet implemented.">
+<meta property="og:description" content="Computes p-values for permutation tests of the sharp null hypothesis from saddlepoint approximations to the permutation distribution, without drawing re-randomizations. Currently covers linear and quadratic test statistics when treatment is permuted within strata or matched sets. Draws treatment assignments for individuals or whole clusters under complete or blocked randomization with R or C++ and replays supplied assignments in batches for user-defined statistics. Computes several treated rank sums on the same draws in C++ without storing the assignment matrix. Enumerates exact joint distributions of whole-number rank sums under complete randomization. Importance sampling for other statistics and Rosenbaum-style sensitivity analysis over the Gamma bias parameter are planned and not yet implemented.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -19,9 +19,9 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="index.html">fastperm</a>
+    <a class="navbar-brand me-2" href="index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/mathematical-foundations.html">Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</a></li>
+<li><a class="dropdown-item" href="articles/choosing-an-approximation.html">Choosing an approximation for a permutation p-value</a></li>
+    <li><a class="dropdown-item" href="articles/mathematical-foundations.html">Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</a></li>
   </ul>
 </li>
       </ul>
@@ -42,7 +43,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/bowers-illinois-edu/fastperm/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/bowers-illinois-edu/fastRI/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -51,14 +52,16 @@
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
-<div class="page-header"><h1 id="fastperm">fastperm<a class="anchor" aria-label="anchor" href="#fastperm"></a>
+<div class="page-header"><h1 id="fastri">fastRI<a class="anchor" aria-label="anchor" href="#fastri"></a>
 </h1></div>
+<p>We renamed the R package from <code>fastperm</code> to <code>fastRI</code> (fast randomization inference). Existing functions keep their original names. For example, use <code><a href="reference/fastperm_spa_linear.html">fastRI::fastperm_spa_linear()</a></code>.</p>
 <p>Fast, general-purpose permutation tests for arbitrary test statistics and as-if-randomized designs. The long-term aim includes Rosenbaum-style sensitivity analysis over the Gamma bias parameter; see Status for what is built today.</p>
 <div class="section level2">
 <h2 id="status">Status<a class="anchor" aria-label="anchor" href="#status"></a>
 </h2>
-<p>Version 0.0.0.9001. <strong>Tier 1 (saddlepoint) is implemented for linear and quadratic statistics under within-stratum permutation. Tiers 0, 2, and 3 are not, and neither is any Gamma / sensitivity-analysis code.</strong> The package installs, exports five functions, and carries six test files and a mathematical vignette.</p>
-<p>Implemented and exported:</p>
+<p>Version 0.0.0.9007. Researchers can sample treated rank sums under complete or blocked randomization and enumerate them under complete randomization. They can draw and replay assignments in batches for other test statistics. They can also obtain saddlepoint p-values for linear and quadratic statistics under within-stratum permutation. All three assignment generators default to <code>sampler = "R"</code>. For C++ draws, all three accept <code>sampler = "cpp"</code>, the default for <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code>. For studies with matched pairs, use <code>sampler = "cpp_pairs"</code> in <code><a href="reference/assignment_batches.html">blocked_randomization_batches()</a></code> or <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code>. All four functions accept <code>sampler = "cpp_smaller"</code> to combine the pair method with faster draws in large strata where most units receive treatment. Use <code>sampler = "cpp_auto"</code> to choose the method separately for each stratum according to its size and the fraction treated. With <code>sampler = "cpp_rule"</code> we also use a <a href="docs/sampler-switching.html">third method</a> for allocations such as 40% or 60% treated. With <code>sampler = "cpp_grouped"</code> we can draw several positions from one random integer.</p>
+<p>In <a href="vignettes/choosing-an-approximation.Rmd">Choosing an approximation for a permutation p-value</a> we compare exact, normal and saddlepoint p-values for the same treated sum. Two examples show how both approximations can lead us to reject at 0.05 when the exact test would not. With the vignettes installed, run <code><a href="articles/choosing-an-approximation.html">vignette("choosing-an-approximation", package = "fastRI")</a></code>.</p>
+<p>See <a href="docs/permutations.html">the permutation memo</a> for examples of enumeration, sampling, memory use and ties in the upper tail. We credit the people behind the algorithms, code and comparisons in <a href="docs/credits.html">Whose work are we building on?</a>.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -70,6 +73,30 @@
 </tr></thead>
 <tbody>
 <tr>
+<td><code><a href="reference/exact_rank_sums.html">exact_rank_sums()</a></code></td>
+<td>Return treated sums for every assignment under complete randomization</td>
+</tr>
+<tr>
+<td><code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code></td>
+<td>Compute several treated sums on the same random draws in C++</td>
+</tr>
+<tr>
+<td><code><a href="reference/assignment_batches.html">complete_randomization_batches()</a></code></td>
+<td>Draw a uniform subset of a fixed size for each assignment</td>
+</tr>
+<tr>
+<td><code><a href="reference/assignment_batches.html">blocked_randomization_batches()</a></code></td>
+<td>Draw independently within blocks at the observed treated counts</td>
+</tr>
+<tr>
+<td><code><a href="reference/cluster_randomization_batches.html">cluster_randomization_batches()</a></code></td>
+<td>Randomize whole clusters with or without blocks and return one row per person</td>
+</tr>
+<tr>
+<td><code><a href="reference/assignment_batches.html">assignment_batches()</a></code></td>
+<td>Replay columns of a supplied matrix in order, including repeats</td>
+</tr>
+<tr>
 <td><code><a href="reference/fastperm_linear_cgf.html">fastperm_linear_cgf()</a></code></td>
 <td>Exact CGF of a linear statistic under the within-stratum permutation null</td>
 </tr>
@@ -79,11 +106,11 @@
 </tr>
 <tr>
 <td><code><a href="reference/saddlepoint_tail.html">saddlepoint_tail()</a></code></td>
-<td>Saddlepoint tail probability of a linear statistic</td>
+<td>Compute a one-sided probability at a supplied threshold for a linear statistic</td>
 </tr>
 <tr>
 <td><code><a href="reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code></td>
-<td>Saddlepoint permutation p-value for a linear statistic</td>
+<td>Compute a permutation p-value for the observed treated sum</td>
 </tr>
 <tr>
 <td><code><a href="reference/fastperm_spa_quadratic.html">fastperm_spa_quadratic()</a></code></td>
@@ -100,10 +127,130 @@
 <p>Rosenbaum’s sensitivity-analysis software (<code>sensitivitymv</code>, <code>sensitivitymw</code>, <code>sensitivityfull</code>) is powerful but locked into specific designs and test statistics. This package generalizes that machinery: a user supplies a test statistic T, a design (permutation null), and optionally a Gamma, and gets a p-value without being restricted to Rosenbaum’s templates.</p>
 </div>
 <div class="section level2">
+<h2 id="cluster-randomized-trials">Cluster randomized trials<a class="anchor" aria-label="anchor" href="#cluster-randomized-trials"></a>
+</h2>
+<p>Suppose we randomized schools and recorded outcomes for pupils. School A has two pupils, B has one, C has three and D has one. We treated A and D. We can draw two of the four schools under complete randomization. If we randomized one school in each district, we must keep that restriction.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bowers-illinois-edu.github.io/fastRI/">fastRI</a></span><span class="op">)</span></span>
+<span><span class="va">school</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"A"</span>, <span class="st">"C"</span>, <span class="st">"D"</span>, <span class="st">"C"</span>, <span class="st">"C"</span><span class="op">)</span></span>
+<span><span class="va">district</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">5</span>, <span class="fl">6</span>, <span class="fl">6</span>, <span class="fl">8</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Complete randomization of schools</span></span>
+<span><span class="va">draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/cluster_randomization_batches.html">cluster_randomization_batches</a></span><span class="op">(</span><span class="va">z</span>, <span class="va">school</span>, <span class="fl">10</span>, sampler <span class="op">=</span> <span class="st">"cpp_grouped"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="fu">draw</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Randomization within districts</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">781</span><span class="op">)</span></span>
+<span><span class="va">draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/cluster_randomization_batches.html">cluster_randomization_batches</a></span><span class="op">(</span><span class="va">z</span>, <span class="va">school</span>, <span class="fl">10000</span>, strata <span class="op">=</span> <span class="va">district</span>,</span>
+<span>                                       sampler <span class="op">=</span> <span class="st">"cpp_grouped"</span><span class="op">)</span></span>
+<span><span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">Z</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span> <span class="op">==</span> <span class="va">Z</span><span class="op">[</span><span class="fl">3</span>, <span class="op">]</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">Z</span><span class="op">[</span><span class="fl">1</span>, <span class="op">]</span> <span class="op">+</span> <span class="va">Z</span><span class="op">[</span><span class="fl">2</span>, <span class="op">]</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>          <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">Z</span><span class="op">[</span><span class="fl">4</span>, <span class="op">]</span> <span class="op">+</span> <span class="va">Z</span><span class="op">[</span><span class="fl">5</span>, <span class="op">]</span> <span class="op">==</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Inclusive upper tail for the sum of treated pupils' scores</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">781</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sample_rank_sums.html">sample_rank_sums</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">z</span>, <span class="fl">10000</span>, clusters <span class="op">=</span> <span class="va">school</span>, strata <span class="op">=</span> <span class="va">district</span>,</span>
+<span>                         sampler <span class="op">=</span> <span class="st">"cpp_grouped"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">sums</span>, <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">crossprod</a></span><span class="op">(</span><span class="va">Z</span>, <span class="va">y</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">sums</span> <span class="op">&gt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">y</span><span class="op">[</span><span class="va">z</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10001</span></span></code></pre></div>
+<p>The number of treated pupils can vary. For a difference of means we can use the columns of <code>Z</code> to recompute both denominators. For a statistic that weights schools equally we can supply one row per school to the ordinary generators. Each cluster ID must identify one school across the study.</p>
+</div>
+<div class="section level2">
+<h2 id="grouping-random-choices">Grouping random choices<a class="anchor" aria-label="anchor" href="#grouping-random-choices"></a>
+</h2>
+<p>For 4 of 820 treated, <code>"cpp_grouped"</code> selects two pairs of positions in the shuffle. These are four choices without replacement in a single stratum. We do not need a matched-pair design. We choose the groups to minimize expected calls to R’s generator. See the <a href="docs/grouped-timing.html">comparison on two computers</a> for cases where this saved time and where it took longer.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">782</span><span class="op">)</span></span>
+<span><span class="va">draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/assignment_batches.html">complete_randomization_batches</a></span><span class="op">(</span><span class="fl">820</span>, <span class="fl">4</span>, <span class="fl">1000</span>, sampler <span class="op">=</span> <span class="st">"cpp_grouped"</span><span class="op">)</span></span>
+<span><span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">782</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sample_rank_sums.html">sample_rank_sums</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">820</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">820</span> <span class="op">&lt;=</span> <span class="fl">4</span>, <span class="fl">1000</span>, sampler <span class="op">=</span> <span class="st">"cpp_grouped"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">sums</span>, <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">crossprod</a></span><span class="op">(</span><span class="va">Z</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">820</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
 <h2 id="usage">Usage<a class="anchor" aria-label="anchor" href="#usage"></a>
 </h2>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Saddlepoint permutation p-value for a linear statistic, 8 matched pairs.</span></span>
+<p>For a blocked experiment we can draw 10,000 assignments in batches. Here we treat one unit in a pair and two in a triple. We keep these counts fixed and include ties in the upper tail.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bowers-illinois-edu.github.io/fastRI/">fastRI</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">701</span><span class="op">)</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/assignment_batches.html">blocked_randomization_batches</a></span><span class="op">(</span></span>
+<span>  <span class="va">z</span>, strata <span class="op">=</span> <span class="va">block</span>, nperm <span class="op">=</span> <span class="fl">10000</span>, batch_size <span class="op">=</span> <span class="fl">1000</span>,</span>
+<span>  sampler <span class="op">=</span> <span class="st">"cpp_pairs"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/drop.html" class="external-link">drop</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">crossprod</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">z</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
+<span><span class="kw">repeat</span> <span class="op">{</span></span>
+<span>  <span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">Z</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span> <span class="kw">break</span> <span class="op">}</span></span>
+<span>  <span class="va">hits</span> <span class="op">&lt;-</span> <span class="va">hits</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">crossprod</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">Z</span><span class="op">)</span> <span class="op">&gt;=</span> <span class="va">observed</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="va">hits</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10001</span></span></code></pre></div>
+<p>With whole-number scores we can compute the same sums without storing any assignments. We reset the seed and use the same sampler to reproduce the draws.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">701</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sample_rank_sums.html">sample_rank_sums</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">z</span>, <span class="fl">10000</span>, strata <span class="op">=</span> <span class="va">block</span>, sampler <span class="op">=</span> <span class="st">"cpp_pairs"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">sums</span> <span class="op">&gt;=</span> <span class="va">observed</span><span class="op">)</span> <span class="op">==</span> <span class="va">hits</span><span class="op">)</span></span>
+<span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">sums</span> <span class="op">&gt;=</span> <span class="va">observed</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="fl">10001</span></span></code></pre></div>
+<p>With <code>"cpp_pairs"</code> we use one random integer for up to 30 pairs with one treated member each. We draw treatment for these pairs first. We use the usual C++ method for all other strata.</p>
+<p>With <code>"cpp_smaller"</code> we use the same method for pairs. In strata with more than 56 units and a treated majority, we draw the controls without replacement. With 90 of 100 treated we need just ten selections. We add the 90 treated scores directly to preserve ties. The <a href="docs/smaller-group-timing.html">prototype timings</a> include designs with and without pairs.</p>
+<p>With <code>sampler = "cpp_smaller"</code>, <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code> reuses the list of units within a call for each stratum with at least 2,048 units and up to 2.5% treated. After each draw we restore the positions we changed. We draw the same units for the same seed. We chose these cutoffs from <a href="docs/reuse-range.html">timings on two computers</a>.</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">902</span><span class="op">)</span></span>
+<span><span class="va">draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/assignment_batches.html">complete_randomization_batches</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">90</span>, <span class="fl">10</span>, sampler <span class="op">=</span> <span class="st">"cpp_smaller"</span><span class="op">)</span></span>
+<span><span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">902</span><span class="op">)</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">100</span> <span class="op">&lt;=</span> <span class="fl">90</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sample_rank_sums.html">sample_rank_sums</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">100</span>, <span class="va">z</span>, <span class="fl">10</span>, sampler <span class="op">=</span> <span class="st">"cpp_smaller"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">sums</span>, <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">crossprod</a></span><span class="op">(</span><span class="va">Z</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">100</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>With <code>"cpp_auto"</code> we use the <code>"cpp_smaller"</code> method except in strata larger than 56 units with 45% through 55% treated, inclusive. There we start with independent fair labels. We switch randomly chosen units from the group with too many members until we reach the requested counts. We chose the cutoffs from <a href="docs/auto-sampler.html">timings of full upper-tail tests</a>. We keep all defaults unchanged.</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Treat 49 of 100 in one stratum and 80 of 100 in the other.</span></span>
+<span><span class="va">block</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, each <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">100</span>, <span class="fl">2</span><span class="op">)</span> <span class="op">&lt;=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">49</span>, <span class="fl">80</span><span class="op">)</span><span class="op">[</span><span class="va">block</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">4</span>, <span class="fl">40</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">903</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sample_rank_sums.html">sample_rank_sums</a></span><span class="op">(</span><span class="va">scores</span>, <span class="va">z</span>, <span class="fl">10000</span>, <span class="va">block</span>, sampler <span class="op">=</span> <span class="st">"cpp_auto"</span><span class="op">)</span></span>
+<span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">scores</span><span class="op">[</span><span class="va">z</span> <span class="op">==</span> <span class="fl">1</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">sums</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">&gt;=</span> <span class="va">observed</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">sums</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>With <code>"cpp_rule"</code> we keep the same methods for pairs and strata of up to 56 units. In larger strata we use the fraction in the smaller group. Below 32% we select its members one at a time. From 32% through 43% we mark each unit independently with probability 3/8. Above 43% we start with fair labels. After either start we switch uniformly chosen units to reach the required counts. We chose the cutoffs from <a href="docs/sampler-strata.html">timings on two machines</a>.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Treat 40 of 100. Draw the same assignments for labels and sums.</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">100</span> <span class="op">&lt;=</span> <span class="fl">40</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">904</span><span class="op">)</span></span>
+<span><span class="va">draw</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/assignment_batches.html">complete_randomization_batches</a></span><span class="op">(</span><span class="fl">100</span>, <span class="fl">40</span>, <span class="fl">100</span>, sampler <span class="op">=</span> <span class="st">"cpp_rule"</span><span class="op">)</span></span>
+<span><span class="va">Z</span> <span class="op">&lt;-</span> <span class="fu">draw</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">904</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sample_rank_sums.html">sample_rank_sums</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">100</span>, <span class="va">z</span>, <span class="fl">100</span>, sampler <span class="op">=</span> <span class="st">"cpp_rule"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">sums</span>, <span class="fu"><a href="https://rdrr.io/r/base/crossprod.html" class="external-link">crossprod</a></span><span class="op">(</span><span class="va">Z</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">100</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>Changing the sampler can change the assignments for a given seed. Changing the batch size preserves them. See <a href="docs/cpp-samplers.html">the comparison of R and C++ draws</a>.</p>
+<p>For a small completely randomized experiment, we can compute several rank sums on exactly the same assignments. In this example we treated ranks 1 and 6. We include ties in each upper tail.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bowers-illinois-edu.github.io/fastRI/">fastRI</a></span><span class="op">)</span></span>
+<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">6</span></span>
+<span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>Wilcoxon <span class="op">=</span> <span class="va">r</span>, Stephenson <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Special.html" class="external-link">choose</a></span><span class="op">(</span><span class="va">r</span> <span class="op">-</span> <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">observed</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">scores</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">6</span><span class="op">)</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">sums</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/exact_rank_sums.html">exact_rank_sums</a></span><span class="op">(</span><span class="va">scores</span>, m <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colMeans</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">sums</span>, <span class="fl">2</span>, <span class="va">observed</span>, <span class="st">"&gt;="</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># Wilcoxon  Stephenson</span></span>
+<span><span class="co"># 0.6000000  0.3333333</span></span></code></pre></div>
+<p>Each row of <code>sums</code> represents one assignment. We use whole-number scores so that we can add and subtract them without losing ties. By default the enumeration can contain up to one million numbers. For larger designs we can use <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code> to compute the sums as we draw treatment. Here we sample from the same design as above so we can compare the Monte Carlo and exact p-values.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">901</span><span class="op">)</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">draws</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sample_rank_sums.html">sample_rank_sums</a></span><span class="op">(</span><span class="va">scores</span>, <span class="va">z</span>, nperm <span class="op">=</span> <span class="fl">10000</span><span class="op">)</span></span>
+<span><span class="va">hits</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sweep.html" class="external-link">sweep</a></span><span class="op">(</span><span class="va">draws</span>, <span class="fl">2</span>, <span class="va">observed</span>, <span class="st">"&gt;="</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="va">hits</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">draws</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>We add the observation once and keep every random recurrence. For <a href="docs/public-rank-sums.html">blocked designs</a>, supply <code>strata</code> to hold the observed treated count fixed within each block.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bowers-illinois-edu.github.io/fastRI/">fastRI</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Saddlepoint permutation p-value for a linear statistic, 8 matched pairs.</span></span>
 <span><span class="va">y</span>      <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">14.1</span>, <span class="fl">16.0</span>, <span class="fl">7.4</span>, <span class="fl">15.3</span>, <span class="fl">4.3</span>, <span class="fl">11.5</span>, <span class="fl">7.6</span>, <span class="fl">10.9</span>,</span>
 <span>            <span class="fl">9.5</span>, <span class="fl">15.7</span>, <span class="fl">7.5</span>, <span class="fl">11.9</span>, <span class="fl">12.2</span>, <span class="fl">7.9</span>, <span class="fl">13.4</span>, <span class="fl">13.4</span><span class="op">)</span></span>
 <span><span class="va">strata</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span><span class="op">:</span><span class="fl">8</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
@@ -111,7 +258,13 @@
 <span></span>
 <span><span class="fu"><a href="reference/fastperm_spa_linear.html">fastperm_spa_linear</a></span><span class="op">(</span>score <span class="op">=</span> <span class="va">y</span>, treatment <span class="op">=</span> <span class="va">trt</span>, strata <span class="op">=</span> <span class="va">strata</span><span class="op">)</span><span class="op">$</span><span class="va">p.value</span></span>
 <span><span class="co">#&gt; [1] 0.06052</span></span></code></pre></div>
-<p>Expect <code>NaN</code> with a <code>sqrt(cg$d2(th))</code> warning when the observed assignment sits at or near the edge of the permutation support; see Known limitations.</p>
+<p>For one-sided tests at the smallest and largest possible treated sums, fastRI computes exact probabilities. Suppose we treat two of four units with scores 1, 2, 2, 3. We can reach the maximum sum of 5 by treating the unit with score 3 and either unit with score 2. The upper-tail p-value is 2/6.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">2</span>, <span class="fl">3</span><span class="op">)</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/fastperm_spa_linear.html">fastperm_spa_linear</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">z</span>, <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">4</span><span class="op">)</span>, <span class="st">"greater"</span><span class="op">)</span><span class="op">$</span><span class="va">p.value</span></span>
+<span><span class="co">#&gt; [1] 0.3333333</span></span></code></pre></div>
+<p>For independent strata, fastRI multiplies the probabilities of <a href="docs/tail-theory.html">attaining the extreme in each stratum</a>. For a probability too small for R to store, we can ask for its log with <code>saddlepoint_tail(cg, cg$supmax, log.p = TRUE)</code>, where <code>cg</code> is the result of <code>fastperm_linear_cgf(y, z, rep(1, 4))</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="the-four-tier-dispatch-the-plan">The four-tier dispatch (the plan)<a class="anchor" aria-label="anchor" href="#the-four-tier-dispatch-the-plan"></a>
@@ -135,21 +288,19 @@
 <div class="section level2">
 <h2 id="known-limitations">Known limitations<a class="anchor" aria-label="anchor" href="#known-limitations"></a>
 </h2>
-<p><strong>Coarse lattices.</strong> The saddlepoint is a continuous approximation to a discrete permutation distribution. When the statistic takes few distinct values – small strata, heavily tied or zero-inflated outcomes – it is unreliable in the tail, in the anti-conservative direction, and it can fail outright at the extremes. On a worked example (10 matched pairs, a zero-inflated integer outcome, 19 distinct statistic values among 1024 assignments), evaluated at every attainable assignment:</p>
-<ul>
-<li>
-<code><a href="reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> returns <code>NaN</code> at the support maximum, which is the assignment a real effect in a small stratum produces;</li>
-<li>elsewhere in the tail it understates the exact p-value, returning 0.124 against an exact 0.188 and 0.174 against an exact 0.250.</li>
-</ul>
+<p>When R stores the <a href="docs/rounded-extremes.html">minimum and maximum as the same number</a>, <code><a href="reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> can still identify an observed extreme from the treatment labels for a one-sided test. If an interior sum rounds to an extreme, fastRI reports a precision error. <code><a href="reference/saddlepoint_tail.html">saddlepoint_tail()</a></code> also reports a precision error when distinct extremes both round to the supplied threshold.</p>
+<p>For thresholds strictly between the smallest and largest sums, fastRI still uses a continuous saddlepoint approximation. For two-sided tests we evaluate both tails at the observed distance from the mean. Either threshold can fall inside the range.</p>
+<p>When few sums are possible, the approximation can understate the p-value. For example, in 10 matched pairs with many zero outcomes we found 19 distinct sums among 1,024 assignments. At two interior thresholds we obtained 0.124 and 0.174. The exact p-values were 0.188 and 0.250.</p>
 <p>There is a hard limit underneath this that no approximation can cross. A discrete permutation distribution has a smallest attainable p-value – 0.0625 in that example – and no p-value below it is achievable at any computational budget. A continuous approximation will nonetheless report values below the floor on some designs. Where multiplicity corrections need thresholds near or under that floor, use exact enumeration instead of the saddlepoint.</p>
 <p>The quadratic module discusses the same effect: <code>vignettes/ mathematical-foundations.Rmd</code> treats the residual at small stratum counts as a finite-discrete-representation effect rather than curvature, and a lattice-aware correction is noted there as deliberately out of scope for now. A dispatcher that chooses Tier 1 automatically will need a support-size check, not only a check on the CGF’s convergence domain: on a coarse lattice the CGF is perfectly well behaved and the approximation is still wrong.</p>
 </div>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastperm"</span><span class="op">)</span></span></code></pre></div>
-<p>Installs from source with no compiled code.</p>
+<p>From the root of a checkout with <code>Package: fastRI</code> in <code>DESCRIPTION</code>, run</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_local</span><span class="op">(</span><span class="st">"."</span><span class="op">)</span></span></code></pre></div>
+<p>Building from source requires a C++ compiler. The package includes Daniel Steinberg’s <a href="https://github.com/dstein64/revdoor" class="external-link">revdoor</a> header with its MIT license. The compiled functions use R’s native interface and require no additional R package.</p>
 </div>
 <div class="section level2">
 <h2 id="related">Related<a class="anchor" aria-label="anchor" href="#related"></a>
@@ -173,8 +324,8 @@
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/bowers-illinois-edu/fastperm/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/bowers-illinois-edu/fastperm/issues" class="external-link">Report a bug</a></li>
+<li><a href="https://github.com/bowers-illinois-edu/fastRI/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/bowers-illinois-edu/fastRI/issues" class="external-link">Report a bug</a></li>
 </ul>
 </div>
 
@@ -190,7 +341,7 @@
 <div class="citation">
 <h2 data-toc-skip>Citation</h2>
 <ul class="list-unstyled">
-<li><a href="authors.html#citation">Citing fastperm</a></li>
+<li><a href="authors.html#citation">Citing fastRI</a></li>
 </ul>
 </div>
 
@@ -198,6 +349,7 @@
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
 <li>Jake Bowers <br><small class="roles"> Author, maintainer </small>   </li>
+<li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>
 

@@ -1,9 +1,13 @@
 # Saddlepoint permutation p-value for a linear statistic
 
 Computes the within-stratum permutation p-value of the linear statistic
-`T = sum_i treatment_i * score_i` by saddlepoint approximation –
-closed-form, with no re-randomization. The permutation null fixes each
-stratum's treated count.
+`T = sum_i treatment_i * score_i` with each stratum's treated count
+fixed. For one-sided tests at the smallest or largest possible sum,
+fastRI computes the exact probability, including ties. For interior
+thresholds it uses the saddlepoint approximation in
+[`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md).
+The two-sided test uses both tails at the observed distance from the
+permutation mean. Either threshold can be interior.
 
 ## Usage
 
@@ -42,10 +46,20 @@ fastperm_spa_linear(
 a list with `p.value`, the observed `statistic`, the permutation `mean`
 and `sd`, the `alternative`, and the underlying `cgf` object.
 
+## Details
+
+For a one-sided test, fastRI identifies an observed extreme by comparing
+treated and control scores within each stratum. This works even when R
+stores the smallest and largest sums as the same number. If an interior
+observation rounds to an extreme, fastRI reports a precision error.
+
 ## Examples
 
 ``` r
 score <- c(1, 2, 3, 4)
 fastperm_spa_linear(score, c(0, 1, 0, 1), rep(1, 4), alternative = "greater")$p.value
 #> [1] 0.2448314
+# Two of the six assignments attain the maximum sum of 5.
+fastperm_spa_linear(c(1, 2, 2, 3), c(0, 1, 0, 1), rep(1, 4), "greater")$p.value
+#> [1] 0.3333333
 ```

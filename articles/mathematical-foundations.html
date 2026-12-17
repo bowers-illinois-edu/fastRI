@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint • fastperm</title>
+<title>Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint • fastRI</title>
 <script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
@@ -17,9 +17,9 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">fastperm</a>
+    <a class="navbar-brand me-2" href="../index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9001</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9007</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,7 +32,8 @@
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/mathematical-foundations.html">Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</a></li>
+<li><a class="dropdown-item" href="../articles/choosing-an-approximation.html">Choosing an approximation for a permutation p-value</a></li>
+    <li><a class="dropdown-item" href="../articles/mathematical-foundations.html">Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</a></li>
   </ul>
 </li>
       </ul>
@@ -40,7 +41,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/bowers-illinois-edu/fastperm/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/bowers-illinois-edu/fastRI/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -57,13 +58,16 @@
       <h1>Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/bowers-illinois-edu/fastperm/blob/main/vignettes/mathematical-foundations.Rmd" class="external-link"><code>vignettes/mathematical-foundations.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/bowers-illinois-edu/fastRI/blob/main/vignettes/mathematical-foundations.Rmd" class="external-link"><code>vignettes/mathematical-foundations.Rmd</code></a></small>
       <div class="d-none name"><code>mathematical-foundations.Rmd</code></div>
     </div>
 
     
     
-<p>This memo explains how <code>fastperm</code> computes the tail
+<p>For examples with a single treated sum, see <a href="choosing-an-approximation.html">Choosing an approximation for a
+permutation p-value</a>. We compare normal and saddlepoint p-values with
+exact probabilities near 0.05 and farther into the tail.</p>
+<p>This memo explains how <code>fastRI</code> computes the tail
 probability of a quadratic-form test statistic under a within-stratum
 permutation null, why each step is built the way it is, and where each
 decision lives in the code and in the test suite. It is written to be
@@ -98,7 +102,7 @@ that holds each stratum’s treated count fixed.</p>
 <p>Three different tests are the same computation with a different
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>:</p>
 <ul>
-<li>the <code>fastperm</code> omnibus combination uses
+<li>the <code>fastRI</code> omnibus combination uses
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mi mathvariant="normal">Σ</mi></mrow><annotation encoding="application/x-tex">M = \Sigma</annotation></semantics></math>,
 a pooled covariance;</li>
 <li>the <code>RItools</code> <code>balanceTest</code> omnibus
@@ -639,7 +643,7 @@ is off by 15 to 340 percent – the gap widens with the skewness of
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>,
 as the theory predicts.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bowers-illinois-edu.github.io/fastperm/">fastperm</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bowers-illinois-edu.github.io/fastRI/">fastRI</a></span><span class="op">)</span></span>
 <span><span class="co"># eight matched pairs; the second covariate is skewed (fibonacci), so the</span></span>
 <span><span class="co"># permutation law of Q is non-normal and the Gaussian tail drifts</span></span>
 <span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fl">8</span><span class="op">)</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">0</span><span class="op">:</span><span class="fl">7</span>, each <span class="op">=</span> <span class="fl">2</span><span class="op">)</span> <span class="op">*</span> <span class="fl">0.4</span>,</span>
