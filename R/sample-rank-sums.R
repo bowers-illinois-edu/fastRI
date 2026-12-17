@@ -44,7 +44,7 @@
 #' we use the original C++ method.
 #'
 #' For rank sums with `"cpp_smaller"` we reuse a list of unit numbers
-#' in strata of at least 2,048 units with at most 2% treated. After
+#' in strata of at least 2,048 units with at most 2.5% treated. After
 #' each draw we restore the positions we changed. This saves work
 #' when few units receive treatment and preserves the seeded draws.
 #'

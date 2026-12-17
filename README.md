@@ -113,9 +113,9 @@ designs with and without pairs.
 
 With `sampler = "cpp_smaller"`, `sample_rank_sums()` reuses
 the list of units within a call for each stratum with at least
-2,048 units and up to 2% treated. After each draw we restore the
+2,048 units and up to 2.5% treated. After each draw we restore the
 positions we changed. We draw the same units for the same seed.
-We chose these cutoffs from [timings on two computers](docs/reuse-validation.md).
+We chose these cutoffs from [timings on two computers](docs/reuse-range.md).
 
 ```r
 set.seed(902)

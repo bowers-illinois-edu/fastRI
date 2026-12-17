@@ -38,11 +38,13 @@ longer when we selected a larger share.
 We [varied the treated count](reuse-switch.md) at five fixed
 stratum sizes. Reuse helped the rank test with few treated units.
 We [tested the 2% rule](reuse-validation.md) in four new stratum
-sizes and five mixed designs. In `sample_rank_sums()` with
-`"cpp_smaller"` we now reuse the list at up to 2% treated in
-strata of at least 2,048 units. We also
-saved time just above 2% in some strata. We have yet to locate
-where the gain disappears. We will study labels separately.
+sizes and five mixed designs. We then [tested reuse between
+2% and 4%](reuse-range.md). At 10,000 assignments we met the
+5% requirement through 2.5% treated at all four sizes. We still
+saved time through 4% but often less than 5%. We now reuse the
+list in `sample_rank_sums()` with `"cpp_smaller"` for strata of
+at least 2,048 units with at most 2.5% treated. We will study
+labels separately.
 
 ## 1. Use the same randomization design everywhere
 

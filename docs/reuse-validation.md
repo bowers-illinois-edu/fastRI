@@ -1,9 +1,10 @@
 # When should fastRI reuse the list of units?
 
-We now use the 2% rule in `sample_rank_sums()` with `cpp_smaller`.
-We restore only the positions we changed when we sampled treated
+We first tested the 2% rule in `sample_rank_sums()` with `cpp_smaller`.
+We later [raised the cutoff to 2.5%](reuse-range.md).
+In this study we restored only the positions we changed when we sampled treated
 units in a stratum of at least 2,048 units with at most 2% treated.
-For other partial shuffles we rebuild the list.
+For other partial shuffles we rebuilt the list.
 I chose 2,048 to define a large stratum for this test.
 We have no evidence for an abrupt change in speed at either cutoff.
 
@@ -16,7 +17,7 @@ assignments, 11 of the 12 eligible single-stratum designs met
 both requirements. At 1,000 assignments, eight did.
 
 Here are median milliseconds for 10,000 assignments. Each entry
-gives the time with the current package followed by the time
+gives the time before reuse followed by the time
 with the rule.
 
 | Treated / units | Laptop | Koelsch |
@@ -37,7 +38,7 @@ We saved less than 3% on either computer.
 
 We also tried reusing the list for every partial shuffle.
 At one treated unit above the cutoff, this saved at least 5%
-against the current package on both computers for three of
+against rebuilding on both computers for three of
 four stratum sizes at 10,000 draws. For example, at 82 of 4,096
 the rule took 8.61 ms on the laptop and 55.10 ms on Koelsch.
 With reuse we took 7.38 and 47.66 ms. At about 4% treated,
@@ -55,7 +56,7 @@ We repeated all laptop timings in fresh R sessions with the
 same seeds. At 10,000 draws, 49 of 2,500 now met our requirements
 but 50 of 2,500 fell short. With two eligible strata out of four,
 the laptop saving fell from 6.0% to 3.8%. In a study where no
-stratum qualified, the current code took 21.10 ms for 1,000
+stratum qualified, the original code took 21.10 ms for 1,000
 draws versus 9.55 ms with the rule. On the repeat we measured
 9.37 and 9.33 ms. We cannot attribute that difference to reuse.
 
@@ -87,5 +88,5 @@ On December 17, 2026, we ran `devtools::check()` on the laptop
 with R 4.6.2. For fastRI 0.0.0.9006 we found no errors, warnings
 or notes. All 1,652 test expectations passed with none skipped.
 
-Should we test treated fractions between 2% and 4% to see
-where reuse stops saving time?
+We then [tested fractions between 2% and 4%](reuse-range.md)
+on both computers.

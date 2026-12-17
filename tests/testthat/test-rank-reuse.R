@@ -1,8 +1,12 @@
-# At the two cutoffs, compare with fresh R samples. A score of one
-# for even units gives frequent ties at the observed number treated.
+# Keep the original 2% examples. At 2.5% the last eligible counts
+# are 51 of 2048, 62 of 2500, 102 of 4096 and exactly 125 of 5000.
+# Counting treated even units gives ties on both sides of each boundary.
 test_that("the partial shuffle keeps the seeded draws and ties at both cutoffs", {
   for (design in list(c(2047, 40), c(2048, 40), c(2048, 41),
-                      c(2500, 50), c(2500, 51), c(4096, 81), c(4096, 82))) {
+                      c(2047, 51), c(2048, 51), c(2048, 52),
+                      c(2500, 50), c(2500, 51), c(2500, 62), c(2500, 63),
+                      c(4096, 81), c(4096, 82), c(4096, 102), c(4096, 103),
+                      c(5000, 125), c(5000, 126))) {
     n <- design[1]
     k <- design[2]
     unit <- seq_len(n)
@@ -33,24 +37,30 @@ test_that("rank sums identify the complete treated set after each restoration", 
   unit <- seq_len(n) - 1L
   scores <- matrix(0, n, n / 32)
   scores[cbind(unit + 1L, unit %/% 32L + 1L)] <- 2^(unit %% 32L)
-  set.seed(952)
-  expected <- t(replicate(23, {
-    colSums(scores[sample.int(n, 40), , drop = FALSE])
-  }))
-  after <- .GlobalEnv$.Random.seed
-  set.seed(952)
-  actual <- sample_rank_sums(scores, unit < 40, 23, sampler = "cpp_smaller")
-  expect_identical(actual, expected)
-  expect_identical(.GlobalEnv$.Random.seed, after)
+  # At 40 we already restored the list. At 51 we now restore it.
+  # At 52 we still rebuild it. All three must match fresh R samples.
+  for (k in c(40L, 51L, 52L)) {
+    set.seed(952)
+    expected <- t(replicate(23, {
+      colSums(scores[sample.int(n, k), , drop = FALSE])
+    }))
+    after <- .GlobalEnv$.Random.seed
+    set.seed(952)
+    actual <- sample_rank_sums(scores, unit < k, 23, sampler = "cpp_smaller")
+    expect_identical(actual, expected)
+    expect_identical(.GlobalEnv$.Random.seed, after)
+  }
 })
 
 test_that("mixed strata preserve assignments across list sizes and split calls", {
-  # Put an ordinary shuffle between two that reuse the list. Try
-  # each list as the wider one. Include controls sampled instead of
-  # treated units, a pair, a fixed stratum and interleaved unit rows.
-  for (middle in c(2500L, 5000L)) {
-    widths <- c(2L, 4096L, middle, 2500L, 2100L, 3L)
-    counts <- c(1L, 81L, middle %/% 50L + 1L, 50L, 2099L, 0L)
+  # The two earlier examples now reuse three times in succession.
+  # In the last two, we rebuild the list between two restorations.
+  # Try each list as the wider one and keep the pair and fixed block.
+  cases <- list(c(2500L, 81L, 51L, 50L), c(5000L, 81L, 101L, 50L),
+                c(2500L, 102L, 63L, 62L), c(5000L, 102L, 126L, 62L))
+  for (design in cases) {
+    widths <- c(2L, 4096L, design[1], 2500L, 2100L, 3L)
+    counts <- c(1L, design[2:4], 2099L, 0L)
     block <- rep(seq_along(widths), widths)
     z <- sequence(widths) <= counts[block]
     index <- order(sequence(widths))

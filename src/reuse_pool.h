@@ -6,10 +6,11 @@
 #include <R.h>
 
 namespace reuse {
-// We timed these cutoffs for cpp_smaller rank sums (docs/reuse-validation.md).
+// For cpp_smaller rank sums, k <= n / 40 means at most 2.5% treated.
+// See docs/reuse-range.md for the comparison on both computers.
 // Widen before multiplying so a large treated count cannot overflow.
 inline bool eligible(int n, int k) {
-  return n >= 2048 && k > 0 && 50LL * k <= n;
+  return n >= 2048 && k > 0 && 40LL * k <= n;
 }
 
 // An ordinary shuffle leaves its list out of order. Keep that list

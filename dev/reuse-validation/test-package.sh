@@ -9,8 +9,8 @@ cp src/*.h "$work/conditional/src/"
 sed '/reuse::restore(pool, left, n);/a\
       Rprintf("%d %d\\n", n, k);
 ' src/assignment_batch.cpp > "$work/conditional/src/assignment_batch.cpp"
-cp dev/reuse-validation/probe.cpp dev/reuse-validation/designs.R dev/reuse-validation/test-routes.R "$work/routes/"
+cp dev/reuse-validation/probe.cpp dev/reuse-validation/test-package-routes.R "$work/routes/"
 cp dev/reuse-units/probe.cpp dev/reuse-units/test-pool.R src/reuse_pool.h "$work/pool/"
 export TESTTHAT_EDITION=3
-(cd "$work/routes" && R CMD SHLIB probe.cpp && Rscript --vanilla test-routes.R)
+(cd "$work/routes" && R CMD SHLIB probe.cpp && Rscript --vanilla test-package-routes.R)
 (cd "$work/pool" && R CMD SHLIB probe.cpp && Rscript --vanilla test-pool.R)
