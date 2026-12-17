@@ -1,0 +1,23 @@
+--- a/R/CMRSS_CRE.R
++++ b/R/CMRSS_CRE.R
+@@ -554,5 +554,20 @@
+   H = length(methods.list)
+   pval.vec = rep(NA, H)
++  # Sharing is valid within this hypothesis. Even when c is unchanged,
++  # a new k can move different treated units to the bottom of the ranks.
++  # Keep the original comparisons for numeric, polynomial and mixed nulls.
++  if (H > 1L && is.list(stat.null.mult) && length(stat.null.mult) == H &&
++      all(vapply(stat.null.mult, is_whole_null, logical(1)))) {
++    ranks <- treated_ranks_under_hypothesis(Z, Y, k, c)
++    treated <- matrix(0, nrow = n, ncol = 1L)
++    treated[ranks, 1L] <- 1
++    for (i in seq_len(H)) {
++      stat.null <- stat.null.mult[[i]]
++      observed <- RIQITE::whole_sums(treated, stat.null$scores)
++      pval.vec[i] <- whole_share_at_least(stat.null, observed)
++    }
++    return(min(pval.vec))
++  }
+   for (i in 1 : H){
+     method.list = methods.list[[i]]
+     if(is.list(stat.null.mult)){

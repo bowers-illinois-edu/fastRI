@@ -1,0 +1,13 @@
+--- a/R/CMRSS_CRE.R
++++ b/R/CMRSS_CRE.R
+@@ -543,1 +543,3 @@
+-min_p_multiple_rank_sum <- function(Z, Y, k, c, methods.list, Z.perm = NULL, nperm, stat.null.mult = NULL){
++min_p_multiple_rank_sum <- function(Z, Y, k, c, methods.list, Z.perm = NULL,
++                                    nperm, stat.null.mult = NULL,
++                                    ind.sort.treat = NULL) {
+@@ -560,3 +562,4 @@
+       all(vapply(stat.null.mult, is_whole_null, logical(1)))) {
+-    ranks <- treated_ranks_under_hypothesis(Z, Y, k, c)
++    # The original order stays fixed. The adjusted ranks depend on k and c.
++    ranks <- treated_ranks_under_hypothesis(Z, Y, k, c, ind.sort.treat)
+     # Reuse the treated ranks, keeping each score's digits separate.

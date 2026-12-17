@@ -1,0 +1,14 @@
+--- a/R/CMRSS_CRE.R
++++ b/R/CMRSS_CRE.R
+@@ -729,3 +729,4 @@
+       f <- function(c){
+-        min.pval = min_p_multiple_rank_sum(Z, Y, k, c, methods.list, Z.perm, nperm, stat.null.mult)
++        min.pval <- min_p_multiple_rank_sum(Z, Y, k, c, methods.list, Z.perm, nperm,
++                                            stat.null.mult, ind.sort.treat = ind.sort.treat)
+         return(-min.pval - tie_tolerance(min.pval) - thres.minus.min.pval)
+@@ -781,3 +782,4 @@
+       f <- function(c){
+-        min.pval = min_p_multiple_rank_sum(Z, Y, k, c, methods.list, Z.perm, nperm, stat.null.mult)
++        min.pval <- min_p_multiple_rank_sum(Z, Y, k, c, methods.list, Z.perm, nperm,
++                                            stat.null.mult, ind.sort.treat = ind.sort.treat)
+         return(-min.pval - tie_tolerance(min.pval) - thres.minus.min.pval)

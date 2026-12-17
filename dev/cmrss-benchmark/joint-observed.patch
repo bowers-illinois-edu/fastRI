@@ -1,0 +1,17 @@
+--- a/R/CMRSS_CRE.R
++++ b/R/CMRSS_CRE.R
+@@ -560,11 +560,10 @@
+       all(vapply(stat.null.mult, is_whole_null, logical(1)))) {
+     ranks <- treated_ranks_under_hypothesis(Z, Y, k, c)
+-    treated <- matrix(0, nrow = n, ncol = 1L)
+-    treated[ranks, 1L] <- 1
++    # Reuse the treated ranks, keeping each score's digits separate.
++    observed <- joint_observed(ranks, lapply(stat.null.mult, "[[", "scores"))
+     for (i in seq_len(H)) {
+       stat.null <- stat.null.mult[[i]]
+-      observed <- RIQITE::whole_sums(treated, stat.null$scores)
+-      pval.vec[i] <- whole_share_at_least(stat.null, observed)
++      pval.vec[i] <- whole_share_at_least(stat.null, observed[[i]])
+     }
+     return(min(pval.vec))
+   }

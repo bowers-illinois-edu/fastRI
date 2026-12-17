@@ -1,0 +1,4 @@
+seed,interval_seconds,analysis,limits,recheck_both,uniroot_endpoints_and_root,uniroot_search,tail_comparison,treated_ranks,null_construction
+601,0.01,3382,3357,405,592,1359,1515,1411,30
+602,0.01,3303,3277,397,580,1286,1560,1314,28
+603,0.01,3268,3242,395,570,1275,1606,1240,27
