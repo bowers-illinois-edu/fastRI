@@ -202,3 +202,21 @@ avoid this bias using multiplication and rejection. Nevin
 Brackett-Rozinsky and Daniel Lemire also show how to draw
 several row numbers from one random integer. We [timed a private implementation](integer-timing.md)
 of the single-row conversion on the laptop and Koelsch.
+
+In the [grouped comparison](grouped-timing.md) we used
+Brackett-Rozinsky and Lemire's Algorithm 2 to convert one integer
+into multiple positions. We used dynamic programming to choose
+the sequence of group sizes with the fewest expected calls to
+R's generator. We included the time for this calculation in the
+comparison.
+
+## Randomization of whole clusters
+
+We compared fastRI with Alexander Coppock's
+[randomizr](https://declaredesign.org/r/randomizr/reference/block_and_cluster_ra.html).
+In randomizr 2.0.1 researchers can specify how many schools to
+treat in each district with `block_m`. We used this option to
+[match the designs](../dev/cluster-comparison/README.md) in the
+two packages. We also timed randomizr after reducing the data
+to one row per school. In fastRI we record which pupils attend
+each school once when we create the generator.

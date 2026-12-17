@@ -62,6 +62,17 @@ check_storage <- function(storage) {
 #' with 90 of 100 treated we need only ten random selections. We use
 #' the `"cpp"` method for all other blocks.
 #'
+#' With `sampler = "cpp_grouped"` we use the same designs as
+#' `"cpp_smaller"`. In blocks larger than 56 with unequal arm sizes,
+#' we can choose several units from one 30-bit integer. We plan groups
+#' once per batch to minimize the expected calls to R's random number
+#' generator. We retry a whole group when needed to give all ordered
+#' choices equal probability. The original sampler remains available
+#' for reproducing earlier draws.
+#'
+#' For whole clusters, use [cluster_randomization_batches()] with or
+#' without strata.
+#'
 #' With `sampler = "cpp_auto"` we choose separately for each block.
 #' In blocks larger than 56 with 45% through 55% treated, inclusive,
 #' we start with independent fair labels. If we have too many treated
@@ -97,7 +108,7 @@ check_storage <- function(storage) {
 #' @param nperm Total number of assignments to draw.
 #' @param storage Return zeros and ones as `"double"` (default) or `"integer"`.
 #' @param sampler Both generators accept `"R"` (default), `"cpp"`,
-#'   `"cpp_smaller"`, `"cpp_auto"` and `"cpp_rule"`.
+#'   `"cpp_smaller"`, `"cpp_grouped"`, `"cpp_auto"` and `"cpp_rule"`.
 #'   [blocked_randomization_batches()] also accepts `"cpp_pairs"`.
 #'   All C++ samplers require R's default
 #'   `RNGkind(sample.kind = "Rejection")` for random draws.

@@ -4,7 +4,14 @@
 \alias{sample_rank_sums}
 \title{Sample treated rank sums under complete or blocked randomization}
 \usage{
-sample_rank_sums(scores, treatment, nperm, strata = NULL, sampler = "cpp")
+sample_rank_sums(
+  scores,
+  treatment,
+  nperm,
+  strata = NULL,
+  sampler = "cpp",
+  clusters = NULL
+)
 }
 \arguments{
 \item{scores}{A plain numeric vector or matrix of finite whole numbers.
@@ -24,7 +31,13 @@ The default \code{NULL} specifies complete randomization.}
 \code{"cpp_pairs"} to draw up to 30 matched pairs per random integer or
 \code{"cpp_smaller"} to also draw controls in large strata with a
 treated majority. Use \code{"cpp_auto"} or \code{"cpp_rule"} to choose a method separately
-for each stratum according to its size and treated fraction.}
+for each stratum according to its size and treated fraction.
+Use \code{"cpp_grouped"} to draw several positions from one random integer
+when this reduces the expected number of calls to R's generator.}
+
+\item{clusters}{Optional cluster identifiers, one per person. When
+supplied, we draw treatment for whole clusters and sum the individual
+scores of all treated people. See \code{\link[=cluster_randomization_batches]{cluster_randomization_batches()}}.}
 }
 \value{
 A numeric matrix with \code{nperm} rows and one column per score,
@@ -40,6 +53,9 @@ for every score column without storing a matrix of assignments.
 Under complete randomization the sampler draws a uniform subset of
 the observed number of treated units. With \code{strata} it draws independently
 within each block, holding the observed treated count fixed there.
+With \code{clusters}, the counts refer to treated clusters. Each cluster
+must have a single treatment and block label. We add scores within
+clusters before drawing and preserve the original score weights.
 The sampler never inserts the observed assignment. It keeps that
 assignment each time it occurs by chance. The caller computes p-values.
 
@@ -58,7 +74,11 @@ We add the remaining treated scores directly because subtracting
 control scores from a rounded total can change ties. For other strata
 we use the original C++ method.
 
-For rank sums with \code{"cpp_smaller"} we reuse a list of unit numbers
+With \code{"cpp_grouped"} we use the rule in \code{\link[=assignment_batches]{assignment_batches()}} to
+group positions in the partial shuffle. The draws can differ from
+those with \code{"cpp_smaller"} at the same seed.
+
+For rank sums with \code{"cpp_smaller"} or \code{"cpp_grouped"} we reuse unit lists
 in strata of at least 2,048 units with at most 2.5\% treated. After
 each draw we restore the positions we changed. This saves work
 when few units receive treatment and preserves the seeded draws.
@@ -82,10 +102,12 @@ same if you make no other random draws between calls.
 
 For tied midranks, multiplying all ranks by two gives whole numbers
 and preserves the ordering of their sums. As in \code{\link[=exact_rank_sums]{exact_rank_sums()}},
-each absolute score must be below \code{2^53}. With \code{m} treated units, the
+each absolute score must be below \code{2^53}. Without clusters, for \code{m} treated units the
 sum of the \code{m} largest absolute scores in each column must also be
 below \code{2^53}. This check can reject a safe sum when the design prevents
-treating those units together. If you represent large scores by digits
+treating those units together. With clusters, we check the largest
+attainable sum of absolute scores given the treated cluster counts
+within each block. If you represent large scores by digits
 in separate columns, supply a plain matrix and carry digits yourself
 before comparing sums.
 }

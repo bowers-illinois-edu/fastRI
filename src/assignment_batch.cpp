@@ -1,9 +1,7 @@
 // Sample one assignment at a time, and independently within each block.
 // See docs/credits.md and the R references in test-compiled-batches.R.
 #include <algorithm>
-#include <bitset>
 #include <climits>
-#include <cstdint>
 #include <numeric>
 #define R_NO_REMAP
 #include <R.h>
@@ -14,67 +12,14 @@
 #include "fair_labels.h"
 #include "sampler_choice.h"
 #include "reuse_pool.h"
+#include "numbered_subset.h"
+#include "grouped.h"
 
 namespace {
 
-using Rank = std::uint64_t;
-constexpr int chunk = 10;
-
-// Pascal's rule avoids rounding binomial coefficients near 2^53.
-// Up to 56 units every possible subset number fits exactly in a double.
-struct Tables {
-  Rank ways[limit + 1][limit + 1] = {};
-  unsigned masks[chunk + 1][1u << chunk] = {};
-
-  Tables() {
-    ways[0][0] = 1;
-    for (int n = 1; n <= limit; ++n) {
-      ways[n][0] = 1;
-      for (int k = 1; k <= n; ++k) {
-        ways[n][k] = ways[n - 1][k - 1] + ways[n - 1][k];
-      }
-    }
-    // In increasing order the masks for fewer than ten units come
-    // first, so we can use the same table for the last partial group.
-    int next[chunk + 1] = {};
-    for (unsigned mask = 0; mask < (1u << chunk); ++mask) {
-      const int k = static_cast<int>(std::bitset<chunk>(mask).count());
-      masks[k][next[k]++] = mask;
-    }
-  }
-};
-
-const Tables table;
-
-// Number the subsets by the count j treated among the first ten units,
-// then by their binary pattern, then by the subset on the remaining units.
-template<typename Output>
-void numbered_subset(int n, int k, Output output) {
-  Rank rank = static_cast<Rank>(R_unif_index(table.ways[n][k]));
-  int offset = 0;
-  while (n > 0) {
-    const int width = std::min(n, chunk);
-    const int rest = n - width;
-    int j = std::max(0, k - rest);
-    for (; j <= std::min(k, width); ++j) {
-      const Rank count = table.ways[width][j] * table.ways[rest][k - j];
-      if (rank < count) {
-        break;
-      }
-      rank -= count;
-    }
-    const Rank completions = table.ways[rest][k - j];
-    output.write(offset, width, table.masks[j][rank / completions]);
-    rank %= completions;
-    offset += width;
-    k -= j;
-    n = rest;
-  }
-}
-
 template<typename Output>
 void sample_block(int n, int k, reuse::Pools pools, unsigned* words,
-                  Sampler sampler, Output output) {
+                  Sampler sampler, Output output, const grouped::Plan* plan) {
   const Start start = start_for(n, k, sampler);
   if (k == 0 || k == n) {
     for (int i = 0; i < n; ++i) {
@@ -90,9 +35,13 @@ void sample_block(int n, int k, reuse::Pools pools, unsigned* words,
     // Choose the same positions in the same order as the ordinary shuffle.
     int* pool = pools.restored;
     int left = n;
-    for (int i = 0; i < k; ++i) {
-      const int j = static_cast<int>(R_unif_index(left));
-      output.set(reuse::take(pool, left, j), 1);
+    if (plan && plan->length) {
+      plan->select<true>(left, pool, false, output);
+    } else {
+      for (int i = 0; i < k; ++i) {
+        const int j = static_cast<int>(R_unif_index(left));
+        output.set(reuse::take(pool, left, j), 1);
+      }
     }
     reuse::restore(pool, left, n);
   } else {
@@ -101,7 +50,7 @@ void sample_block(int n, int k, reuse::Pools pools, unsigned* words,
     // choice removes one row just as in sample.int without replacement.
     std::iota(pool, pool + n, 0);
     const bool smaller = sampler == Sampler::smaller || sampler == Sampler::automatic ||
-                         sampler == Sampler::rule;
+                         sampler == Sampler::rule || sampler == Sampler::grouped;
     const bool controls = smaller && k > n - k;
     const int draws = controls ? n - k : k;
     if (!controls) {
@@ -110,10 +59,14 @@ void sample_block(int n, int k, reuse::Pools pools, unsigned* words,
       }
     }
     int left = n;
-    for (int i = 0; i < draws; ++i) {
-      const int j = static_cast<int>(R_unif_index(left));
-      output.set(pool[j], !controls);
-      pool[j] = pool[--left];
+    if (plan && plan->length) {
+      plan->select<false>(left, pool, controls, output);
+    } else {
+      for (int i = 0; i < draws; ++i) {
+        const int j = static_cast<int>(R_unif_index(left));
+        output.set(pool[j], !controls);
+        pool[j] = pool[--left];
+      }
     }
     if (controls) {
       // Each control set leaves a unique treated set. Sum its scores
@@ -129,6 +82,8 @@ template<typename Output>
 void draw_columns(Output output, int n, int size, int blocks,
                   const int* widths, const int* counts, reuse::Pools pool,
                   unsigned* words, bool varies, int npairs, Sampler sampler) {
+  const grouped::Plan* plans = sampler == Sampler::grouped
+    ? grouped::prepare_plans(blocks, widths, counts) : nullptr;
   // Keep pair and other block offsets in the original sampling layout.
   // The original sampler and studies without pairs need no extra storage.
   int* pairs = nullptr;
@@ -176,12 +131,14 @@ void draw_columns(Output output, int n, int size, int blocks,
       }
       for (int i = 0; i < blocks - npairs; ++i) {
         const int b = others[i];
-        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offsets[i]));
+        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offsets[i]),
+                     plans ? plans + b : nullptr);
       }
     } else {
       int offset = 0;
       for (int b = 0; b < blocks; ++b) {
-        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offset));
+        sample_block(widths[b], counts[b], pool, words, sampler, output.block(offset),
+                     plans ? plans + b : nullptr);
         offset += widths[b];
       }
     }
@@ -205,7 +162,8 @@ SEXP sample_batch(SEXP row_ids, SEXP widths, SEXP counts, SEXP columns,
   }
   int n = 0, word_count = 0, npairs = 0;
   reuse::Sizes sizes;
-  const bool reuse_sums = scores != R_NilValue && sampler == Sampler::smaller;
+  const bool reuse_sums = scores != R_NilValue &&
+    (sampler == Sampler::smaller || sampler == Sampler::grouped);
   bool varies = false;
   for (int b = 0; b < blocks; ++b) {
     const int width = INTEGER(widths)[b], k = INTEGER(counts)[b];
@@ -297,4 +255,9 @@ SEXP auto_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
 SEXP rule_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
                 SEXP integers, SEXP scores) {
   return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::rule);
+}
+
+SEXP grouped_batch(SEXP rows, SEXP widths, SEXP counts, SEXP columns,
+                   SEXP integers, SEXP scores) {
+  return sample_batch(rows, widths, counts, columns, integers, scores, Sampler::grouped);
 }

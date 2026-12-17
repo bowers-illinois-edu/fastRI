@@ -4,7 +4,7 @@
 #include <algorithm>
 
 namespace {
-enum class Sampler { original, pairs, smaller, automatic, rule };
+enum class Sampler { original, pairs, smaller, automatic, rule, grouped };
 enum class Start { direct, fair, eighths };
 constexpr int limit = 56;
 

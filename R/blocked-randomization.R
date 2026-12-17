@@ -13,7 +13,8 @@ blocked_randomization_batches <- function(treatment, strata, nperm,
   }
   check_batch_size(batch_size)
   check_storage(storage)
-  check_sampler(sampler, c("R", "cpp", "cpp_pairs", "cpp_smaller", "cpp_auto", "cpp_rule"))
+  check_sampler(sampler, c("R", "cpp", "cpp_pairs", "cpp_smaller", "cpp_auto",
+                           "cpp_rule", "cpp_grouped"))
   # Only cpp_pairs is unavailable through complete randomization.
   # All other samplers handle a single pair the same way in either call.
   if (length(blocks) == 1L && sampler != "cpp_pairs") {
@@ -81,7 +82,7 @@ blocked_randomization_batches <- function(treatment, strata, nperm,
 
 # Preserve the order of units and factor levels across both ways of
 # scoring a draw. A change of block order would change the seeded draws.
-assignment_blocks <- function(treatment, strata) {
+check_design_vectors <- function(treatment, strata) {
   n <- length(treatment)
   if (n == 0 || !is.null(dim(treatment)) ||
       !(is.numeric(treatment) || is.logical(treatment)) ||
@@ -92,13 +93,18 @@ assignment_blocks <- function(treatment, strata) {
       anyNA(strata)) {
     stop("`strata` must give one nonmissing block label per unit.", call. = FALSE)
   }
+}
+
+assignment_blocks <- function(treatment, strata) {
+  check_design_vectors(treatment, strata)
   # split() converts numeric labels to text. Distinct IDs such as
   # 1e15 and 1e15 + 1 can then form a single block. Use integer
   # positions in numeric order to preserve existing seeded draws.
-  if (is.double(strata) && !is.object(strata)) {
+  if (is.double(strata)) {
+    strata <- unclass(strata)
     strata <- match(strata, sort(unique(strata)))
   }
-  split(seq_len(n), strata, drop = TRUE)
+  split(seq_along(treatment), strata, drop = TRUE)
 }
 
 # List subsets only if the table fits in a million entries and we will

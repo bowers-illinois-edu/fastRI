@@ -42,7 +42,7 @@ default allows one million matrix entries or at least one column.}
 \item{storage}{Return zeros and ones as \code{"double"} (default) or \code{"integer"}.}
 
 \item{sampler}{Both generators accept \code{"R"} (default), \code{"cpp"},
-\code{"cpp_smaller"}, \code{"cpp_auto"} and \code{"cpp_rule"}.
+\code{"cpp_smaller"}, \code{"cpp_grouped"}, \code{"cpp_auto"} and \code{"cpp_rule"}.
 \code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}} also accepts \code{"cpp_pairs"}.
 All C++ samplers require R's default
 \code{RNGkind(sample.kind = "Rejection")} for random draws.}
@@ -97,6 +97,17 @@ treated units than controls, we draw the controls without replacement.
 Each possible control set leaves exactly one treated set. For example,
 with 90 of 100 treated we need only ten random selections. We use
 the \code{"cpp"} method for all other blocks.
+
+With \code{sampler = "cpp_grouped"} we use the same designs as
+\code{"cpp_smaller"}. In blocks larger than 56 with unequal arm sizes,
+we can choose several units from one 30-bit integer. We plan groups
+once per batch to minimize the expected calls to R's random number
+generator. We retry a whole group when needed to give all ordered
+choices equal probability. The original sampler remains available
+for reproducing earlier draws.
+
+For whole clusters, use \code{\link[=cluster_randomization_batches]{cluster_randomization_batches()}} with or
+without strata.
 
 With \code{sampler = "cpp_auto"} we choose separately for each block.
 In blocks larger than 56 with 45\% through 55\% treated, inclusive,

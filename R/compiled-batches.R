@@ -1,5 +1,5 @@
 check_sampler <- function(sampler, choices = c("R", "cpp", "cpp_smaller",
-                                              "cpp_auto", "cpp_rule")) {
+                                              "cpp_auto", "cpp_rule", "cpp_grouped")) {
   if (!is.character(sampler) || length(sampler) != 1L ||
       !sampler %in% choices) {
     stop("`sampler` must be one of ", paste(choices, collapse = ", "),
@@ -10,6 +10,9 @@ check_sampler <- function(sampler, choices = c("R", "cpp", "cpp_smaller",
 # Use the registered symbols directly for assignments and sums. Looking
 # them up at draw time also lets a saved generator resume in a new session.
 compiled_draw <- function(sampler, rows, widths, counts, size, integers, scores) {
+  if (sampler == "cpp_grouped") {
+    return(.Call(C_grouped_batch, rows, widths, counts, size, integers, scores))
+  }
   if (sampler == "cpp_rule") {
     return(.Call(C_rule_batch, rows, widths, counts, size, integers, scores))
   }

@@ -1,6 +1,6 @@
 Package: fastRI
 Title: Fast Randomization Inference
-Version: 0.0.0.9006
+Version: 0.0.0.9007
 Authors@R: c(
     person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre")),
     person("Daniel", "Steinberg", role = c("ctb", "cph"),
@@ -9,7 +9,8 @@ Description: Computes p-values for permutation tests of the sharp null
     hypothesis from saddlepoint approximations to the permutation distribution,
     without drawing re-randomizations. Currently covers linear and quadratic
     test statistics when treatment is permuted within strata or matched sets.
-    Draws treatment assignments under complete or blocked randomization
+    Draws treatment assignments for individuals or whole clusters under
+    complete or blocked randomization
     with R or C++ and replays supplied assignments in batches for
     user-defined statistics.
     Computes several treated rank sums on the same draws in C++ without

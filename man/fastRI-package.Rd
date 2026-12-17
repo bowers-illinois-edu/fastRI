@@ -7,7 +7,8 @@
 \title{fastRI: Fast Randomization Inference}
 \description{
 Draw or replay treatment assignments in batches under complete or
-blocked randomization. Use \code{\link[=sample_rank_sums]{sample_rank_sums()}} to compute several
+blocked randomization. Use \code{\link[=cluster_randomization_batches]{cluster_randomization_batches()}} for
+whole clusters. Use \code{\link[=sample_rank_sums]{sample_rank_sums()}} to compute several
 treated sums on each draw or \code{\link[=exact_rank_sums]{exact_rank_sums()}} to enumerate all
 assignments under complete randomization. For linear and quadratic
 statistics, \code{\link[=fastperm_spa_linear]{fastperm_spa_linear()}} and \code{\link[=fastperm_spa_quadratic]{fastperm_spa_quadratic()}}
