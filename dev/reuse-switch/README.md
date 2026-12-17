@@ -18,7 +18,7 @@ commands in fresh directories.
 set -eo pipefail
 t=$(mktemp -d)
 mkdir "$t/fastRI" "$t/experiment" "$t/switch"
-tar -cf - DESCRIPTION NAMESPACE LICENSE R man src/*.h src/*.cpp |
+git archive 0cc9de1 DESCRIPTION NAMESPACE LICENSE R man src |
   tar -xf - -C "$t/fastRI"
 # Restore the pre-optimization sampler in the scratch copy only.
 patch -d "$t/fastRI" -p1 < dev/reuse-units/baseline.patch
