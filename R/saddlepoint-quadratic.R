@@ -12,8 +12,7 @@
 ## works on a sum of squares and the metric is preprocessing (an exact identity,
 ## checked to machine precision against full enumeration in the tests).
 ##
-## Two inversions, staged:
-##  * method = "gaussian" (M1, implemented here). Treat the centred vector as
+##  * method = "gaussian" (M1). Treat the centred vector as
 ##    Gaussian with the exact permutation covariance; then Q is a weighted sum of
 ##    independent chi-square_1 variables, sum_k lambda_k chi^2_1, with lambda the
 ##    eigenvalues of the rotated covariance. Its CGF K(theta) = -1/2 sum log(1 -
@@ -22,7 +21,7 @@
 ##    permutation covariance, but inherits the Gaussian approximation -- which is
 ##    inaccurate for the small, skewed permutation distributions that balance
 ##    testing lives in.
-##  * method = "saddlepoint" (M2, forthcoming). The non-normal permutation
+##  * method = "saddlepoint" (M2). The non-normal permutation
 ##    saddlepoint from the full joint CGF (cgf-stratified-mv.R), which closes the
 ##    gap to the exact permutation distribution.
 
@@ -189,6 +188,9 @@
 #' The metric enters only through the rotation `R` with `R R' = M^{-1}`: exactly,
 #' `Q = || R'(T - mu) ||^2`, a sum of squares whose Gaussian-approximation weights
 #' are the eigenvalues of the rotated permutation covariance.
+#' With the covariance metric we determine rank from correlations
+#' so a small score variance alone does not remove a score.
+#' For a supplied metric we preserve the relative weights.
 #'
 #' @param scores numeric matrix of per-unit scores (units x representations).
 #' @param treatment 0/1 vector; its per-stratum sums fix the treated counts.
@@ -240,7 +242,6 @@ fastperm_spa_quadratic <- function(scores, treatment, strata,
   cg <- fastperm_linear_cgf_mv(scores, treatment, strata)
   mu <- cg$mean; Vd <- cg$cov
 
-  ## resolve the metric M
   if (is.character(metric) && length(metric) == 1L && metric == "cov") {
     M <- Vd
   } else if (is.matrix(metric) && nrow(metric) == p && ncol(metric) == p) {
@@ -249,20 +250,10 @@ fastperm_spa_quadratic <- function(scores, treatment, strata,
     stop("`metric` must be \"cov\" or a ", p, " x ", p, " matrix.", call. = FALSE)
   }
 
-  ## rotate by M^{-1/2}: Q = ||rot' (T - mu)||^2 and the Gaussian-approximation
-  ## weights are the eigenvalues of the rotated permutation covariance. Keep the
-  ## eigenVECTORS too: when V_d (hence Sigma_y) is rank-deficient -- collinear
-  ## representations -- the centred statistic lives in the r-dimensional range of
-  ## Sigma_y, and rotating further onto that range (rotr, p x r) makes Q a sum of
-  ## exactly r coordinates, which the M2 quadrature dimension must match. For a
-  ## full-rank metric the extra rotation is orthogonal and leaves Q unchanged.
-  rot     <- .quad_inv_sqrt(M)
-  Sigma_y <- crossprod(rot, Vd %*% rot)                  # rot' V_d rot (p x p)
-  eig     <- eigen((Sigma_y + t(Sigma_y)) / 2, symmetric = TRUE)
-  keep    <- eig$values > sqrt(.Machine$double.eps) * max(eig$values, 1)
-  lambda  <- eig$values[keep]
-  r       <- length(lambda)
-  rotr    <- rot %*% eig$vectors[, keep, drop = FALSE]   # p x r combined rotation
+  coordinates <- .quadratic_coordinates(M, Vd)
+  rotr <- coordinates$rotation
+  lambda <- coordinates$weights
+  r <- length(lambda)
 
   t_obs <- as.numeric(crossprod(scores, as.numeric(treatment)))   # T at observed z
   d_y   <- as.numeric(crossprod(rotr, t_obs - mu))       # r range coordinates
@@ -271,6 +262,18 @@ fastperm_spa_quadratic <- function(scores, treatment, strata,
   out <- list(statistic = q_obs, rank = r, eigenvalues = lambda,
               mean = sum(lambda), metric = M, method = method)
 
+  # A common factor changes the units of Q but leaves its tail
+  # unchanged. Invert in units of the largest weight and keep the
+  # original statistic, mean and eigenvalues for the caller.
+  if (r == 0) {
+    out$p.value <- 1
+    if (method == "saddlepoint") { out$p.value.rstar <- 1 }
+    return(out)
+  }
+  unit <- max(lambda)
+  lambda <- lambda / unit
+  q_obs <- q_obs / unit
+  rotr <- rotr / sqrt(unit)
   if (method == "gaussian") {
     out$p.value <- .quad_lr_upper(lambda, q_obs)
     return(out)

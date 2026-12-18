@@ -53,6 +53,9 @@ null fixes each stratum's treated count.
 The metric enters only through the rotation \code{R} with \verb{R R' = M^\{-1\}}: exactly,
 \verb{Q = || R'(T - mu) ||^2}, a sum of squares whose Gaussian-approximation weights
 are the eigenvalues of the rotated permutation covariance.
+With the covariance metric we determine rank from correlations
+so a small score variance alone does not remove a score.
+For a supplied metric we preserve the relative weights.
 
 The \code{"saddlepoint"} method uses the exact permutation CGF of the
 centred statistic via the Hubbard-Stratonovich identity

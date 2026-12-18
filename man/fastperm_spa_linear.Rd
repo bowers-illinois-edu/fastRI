@@ -33,10 +33,15 @@ Computes the within-stratum permutation p-value of the linear statistic
 fixed. For one-sided tests at the smallest or largest possible sum,
 fastRI computes the exact probability, including ties. For interior
 thresholds it uses the saddlepoint approximation in \code{\link[=saddlepoint_tail]{saddlepoint_tail()}}.
-The two-sided test uses both tails at the observed distance from the
-permutation mean. Either threshold can be interior.
 }
 \details{
+For a two-sided test we keep the observed sum and reflect its
+distance from the permutation mean into the other tail. When
+rounding could change whether the opposite extreme ties, we
+compare the scores as stored by R using integer arithmetic.
+If we cannot distinguish an interior threshold from an extreme
+after centering, we report a precision error.
+
 For a one-sided test, fastRI identifies an observed extreme by comparing
 treated and control scores within each stratum. This works even when R
 stores the smallest and largest sums as the same number. If an interior

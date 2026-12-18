@@ -1,23 +1,18 @@
 Package: fastRI
 Title: Fast Randomization Inference
-Version: 0.0.0.9007
+Version: 0.1.0
 Authors@R: c(
     person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre")),
     person("Daniel", "Steinberg", role = c("ctb", "cph"),
            comment = "Author of the included revdoor.hpp library"))
-Description: Computes p-values for permutation tests of the sharp null
-    hypothesis from saddlepoint approximations to the permutation distribution,
-    without drawing re-randomizations. Currently covers linear and quadratic
-    test statistics when treatment is permuted within strata or matched sets.
-    Draws treatment assignments for individuals or whole clusters under
-    complete or blocked randomization
-    with R or C++ and replays supplied assignments in batches for
-    user-defined statistics.
-    Computes several treated rank sums on the same draws in C++ without
-    storing the assignment matrix. Enumerates exact joint distributions
-    of whole-number rank sums under complete randomization.
-    Importance sampling for other statistics and Rosenbaum-style sensitivity
-    analysis over the Gamma bias parameter are planned and not yet implemented.
+Description: Draws binary treatment assignments for individuals or whole
+    clusters under complete or blocked randomization. Replays supplied
+    assignments in batches for user-defined statistics. Computes several
+    treated sums of whole-number scores on the same draws in C++ without
+    storing the assignment matrix. Enumerates their joint distribution
+    under complete randomization. Computes approximate permutation
+    p-values for linear and quadratic statistics under the sharp null
+    of no treatment effects using saddlepoint or Gaussian approximations.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)

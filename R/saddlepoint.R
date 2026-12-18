@@ -100,16 +100,25 @@ saddlepoint_tail <- function(cgf, t, lower.tail = FALSE, log.p = FALSE) {
       stop("Rebuild `cgf` with fastperm_linear_cgf() to compute exact tails at the extremes.",
            call. = FALSE)
     }
-  } else if (lower.tail) {
-    if (t <= cg$mean) {
-      lp <- .lr_lower_log(cg, t)
-    } else {
-      lp <- log1p(-exp(.lr_upper_log(cg, t)))
-    }
-  } else if (t >= cg$mean) {
-    lp <- .lr_upper_log(cg, t)
   } else {
-    lp <- log1p(-exp(.lr_lower_log(cg, t)))
+    # Check the support in the caller's units first. Rescaling a
+    # threshold just outside the support could round it to an endpoint.
+    # Previously saved objects have no separate scaled calculation.
+    if (!is.null(cg$scaled)) {
+      t <- (t - cg$mean) / cg$unit
+      cg <- cg$scaled
+    }
+    if (lower.tail) {
+      if (t <= cg$mean) {
+        lp <- .lr_lower_log(cg, t)
+      } else {
+        lp <- log1p(-exp(.lr_upper_log(cg, t)))
+      }
+    } else if (t >= cg$mean) {
+      lp <- .lr_upper_log(cg, t)
+    } else {
+      lp <- log1p(-exp(.lr_lower_log(cg, t)))
+    }
   }
   if (log.p) { lp } else { exp(lp) }
 }
