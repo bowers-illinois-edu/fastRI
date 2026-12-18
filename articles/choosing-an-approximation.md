@@ -73,8 +73,8 @@ rare <- rank_test(ranks >= 46)
 
 |                       |       Exact |      Normal | Saddlepoint |
 |:----------------------|------------:|------------:|------------:|
-| Near 0.05             |    0.049139 |   0.0489495 |   0.0489718 |
-| Farther into the tail | 1.76008e-13 | 5.37948e-12 | 1.73722e-13 |
+| Near 0.05             |    0.049139 |   0.0489495 |   0.0490039 |
+| Farther into the tail | 1.76008e-13 | 5.37948e-12 | 1.73765e-13 |
 
 Near 0.05 both approximations differ from the exact p-value by less than
 0.0002. We would reject at 0.05 with any of the three methods.
@@ -86,7 +86,7 @@ We can see the discrepancy by dividing by the exact p-value.
 
 rare[c("Normal", "Saddlepoint")] / rare[["Exact"]]
 #>      Normal Saddlepoint 
-#>  30.5639116   0.9870146
+#>  30.5639116   0.9872556
 ```
 
 The normal p-value is about 30.6 times the exact p-value. The
@@ -163,7 +163,7 @@ mixed <- compare(score, treated, block, mean(mixed_totals >= 101))
 
 |                                |    Exact |     Normal | Saddlepoint |
 |:-------------------------------|---------:|-----------:|------------:|
-| Ten pairs and one larger block | 0.062439 | 0.00501517 |   0.0468907 |
+| Ten pairs and one larger block | 0.062439 | 0.00501517 |    0.046888 |
 
 Only one of the `16 * 1024` assignments gives exactly 101. Yet both
 approximations would still lead us to reject at 0.05. The exact test

@@ -17,7 +17,7 @@ null fixes each stratum's treated count."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9007</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -31,6 +31,7 @@ null fixes each stratum's treated count."></head><body>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-an-approximation.html">Choosing an approximation for a permutation p-value</a></li>
     <li><a class="dropdown-item" href="../articles/mathematical-foundations.html">Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</a></li>
   </ul></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/bowers-illinois-edu/fastRI/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -116,7 +117,10 @@ refinement of <code>p.value</code>.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The metric enters only through the rotation <code>R</code> with <code>R R' = M^{-1}</code>: exactly,
 <code>Q = || R'(T - mu) ||^2</code>, a sum of squares whose Gaussian-approximation weights
-are the eigenvalues of the rotated permutation covariance.</p>
+are the eigenvalues of the rotated permutation covariance.
+With the covariance metric we determine rank from correlations
+so a small score variance alone does not remove a score.
+For a supplied metric we preserve the relative weights.</p>
 <p>The <code>"saddlepoint"</code> method uses the exact permutation CGF of the
 centred statistic via the Hubbard-Stratonovich identity
 <code>M_Q(theta) = E_{W ~ N(0, I_r)}[exp(K_e(sqrt(2 theta) W))]</code>, evaluated by

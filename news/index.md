@@ -1,0 +1,38 @@
+# Changelog
+
+## fastRI 0.1.0
+
+This is the first versioned release under the fastRI name. The functions
+originally named `fastperm_*` retain their names.
+
+### Random assignments
+
+- Researchers can draw binary assignments in batches under complete or
+  blocked randomization of individuals or whole clusters. They can
+  replay supplied assignments in order, including repeats.
+- [`sample_rank_sums()`](https://bowers-illinois-edu.github.io/fastRI/reference/sample_rank_sums.md)
+  computes several treated sums on the same assignments in C++.
+  [`exact_rank_sums()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_rank_sums.md)
+  enumerates the joint distribution under complete randomization. Both
+  take whole-number scores supplied by the caller.
+- The assignment generators still default to `"R"`. The default for
+  [`sample_rank_sums()`](https://bowers-illinois-edu.github.io/fastRI/reference/sample_rank_sums.md)
+  is `"cpp"`. Changing samplers can change seeded draws. The README
+  describes how to reproduce a sequence.
+
+### Changes to p-values since 0.0.0.9007
+
+- Two-sided linear tests retain the observed sum and include an equally
+  distant opposite extreme. For five pairs scored 0.1 and 0.2 with the
+  lower score treated in every pair, the p-value changed from 0.03125 to
+  2/32 = 0.0625.
+- For interior linear tails we compute the weighted mean and variance
+  directly. We removed the numerical difference step that could produce
+  undefined p-values after a change of units.
+- For quadratic tests we account for score units when checking for
+  redundant columns. The Gaussian approximation remains the default. The
+  saddlepoint option remains available for low dimensions.
+
+The vignette *Choosing an approximation for a permutation p-value*
+compares both approximations with exact p-values, including cases where
+the choice changes a decision at 0.05.

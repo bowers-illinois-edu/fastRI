@@ -6,8 +6,6 @@ fixed. For one-sided tests at the smallest or largest possible sum,
 fastRI computes the exact probability, including ties. For interior
 thresholds it uses the saddlepoint approximation in
 [`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md).
-The two-sided test uses both tails at the observed distance from the
-permutation mean. Either threshold can be interior.
 
 ## Usage
 
@@ -47,6 +45,13 @@ a list with `p.value`, the observed `statistic`, the permutation `mean`
 and `sd`, the `alternative`, and the underlying `cgf` object.
 
 ## Details
+
+For a two-sided test we keep the observed sum and reflect its distance
+from the permutation mean into the other tail. When rounding could
+change whether the opposite extreme ties, we compare the scores as
+stored by R using integer arithmetic. If we cannot distinguish an
+interior threshold from an extreme after centering, we report a
+precision error.
 
 For a one-sided test, fastRI identifies an observed extreme by comparing
 treated and control scores within each stratum. This works even when R

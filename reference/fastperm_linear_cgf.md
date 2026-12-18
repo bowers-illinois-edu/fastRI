@@ -42,6 +42,12 @@ values, `observed_min` and `observed_max`, indicate whether the observed
 assignment attains each extreme. Both are true if the treated sum is
 constant over all assignments.
 
+## Details
+
+We compute the derivatives as the mean and variance of the treated sum
+when we weight each assignment by `exp(theta * T)`. We report both
+derivatives in the original score units.
+
 ## Examples
 
 ``` r
