@@ -16,8 +16,13 @@
 #' fixed. For one-sided tests at the smallest or largest possible sum,
 #' fastRI computes the exact probability, including ties. For interior
 #' thresholds it uses the saddlepoint approximation in [saddlepoint_tail()].
-#' The two-sided test uses both tails at the observed distance from the
-#' permutation mean. Either threshold can be interior.
+#'
+#' For a two-sided test we keep the observed sum and reflect its
+#' distance from the permutation mean into the other tail. When
+#' rounding could change whether the opposite extreme ties, we
+#' compare the scores as stored by R using integer arithmetic.
+#' If we cannot distinguish an interior threshold from an extreme
+#' after centering, we report a precision error.
 #'
 #' For a one-sided test, fastRI identifies an observed extreme by comparing
 #' treated and control scores within each stratum. This works even when R
@@ -56,12 +61,66 @@ fastperm_spa_linear <- function(score, treatment, strata,
     stop("Insufficient precision to distinguish the observed sum from an extreme.",
          call. = FALSE)
   } else if (alternative == "two.sided") {
-    dev <- abs(t_obs - cg$mean)
-    p <- min(1, saddlepoint_tail(cg, cg$mean + dev, lower.tail = FALSE) +
-               saddlepoint_tail(cg, cg$mean - dev, lower.tail = TRUE))
+    # The observed threshold is known. Reconstructing it from the
+    # mean and distance can move it just outside the attainable range.
+    lower <- cg$observed_min || (!cg$observed_max && cg$scaled$observed <= 0)
+    if (cg$observed_min) {
+      observed <- exp(cg$log_p_min)
+    } else if (cg$observed_max) {
+      observed <- exp(cg$log_p_max)
+    } else {
+      observed <- .centered_tail(cg$scaled, cg$scaled$observed, lower)
+    }
+    opposite <- .reflected_tail(cg, lower, as.numeric(score),
+                                as.numeric(treatment), strata)
+    p <- min(1, observed + opposite)
   } else {
     p <- saddlepoint_tail(cg, t_obs, lower.tail = alternative == "less")
   }
   list(p.value = p, statistic = t_obs, mean = cg$mean, sd = sqrt(cg$variance),
        alternative = alternative, cgf = cg)
+}
+
+.centered_tail <- function(scaled, t, lower) {
+  # The labels or the exact comparison already established that the
+  # threshold is interior. Do not let rounding replace it by an atom.
+  if (t <= scaled$supmin || t >= scaled$supmax) {
+    stop("Insufficient precision to distinguish an interior threshold from an extreme.",
+         call. = FALSE)
+  }
+  if (lower) { exp(.lr_lower_log(scaled, t)) } else { exp(.lr_upper_log(scaled, t)) }
+}
+
+.reflected_tail <- function(cg, lower, score, treatment, strata) {
+  # Compare the opposite extreme E with 2 * mean - observed.
+  # Combine coefficients before multiplying by the scores. In a
+  # stratum with m of n treated, each coefficient in
+  # E + observed - 2 * mean is (n * (extreme_i + z_i) - 2 * m) / n.
+  # This cancels paired complements without a tolerance that would
+  # turn distinct scores into ties.
+  blocks <- assignment_blocks(treatment, strata)
+  weights <- sizes <- numeric(length(score))
+  for (b in seq_along(blocks)) {
+    ix <- blocks[[b]]
+    z <- treatment[ix]
+    m <- sum(z)
+    n <- length(ix)
+    if (m == 0 || m == n) { next }
+    if (2 * m == n && (cg$observed_min || cg$observed_max)) { next }
+    x <- score[ix]
+    # Prefer controls at a tied cutoff so complementary choices cancel.
+    ranking <- order(if (lower) { -x } else { x }, z)
+    extreme <- numeric(n)
+    extreme[ranking[seq_len(m)]] <- 1
+    weights[ix] <- n * (extreme + z) - 2 * m
+    sizes[ix] <- n
+  }
+  difference <- .reflected_sign(score, weights, sizes)
+  if (difference == 0) {
+    return(exp(if (lower) { cg$log_p_max } else { cg$log_p_min }))
+  }
+  if ((lower && difference < 0) || (!lower && difference > 0)) {
+    return(0)
+  }
+  .centered_tail(cg$scaled, -cg$scaled$observed, !lower)
 }

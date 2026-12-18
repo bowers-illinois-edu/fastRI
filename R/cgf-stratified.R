@@ -80,7 +80,8 @@
   # attained by just one assignment in 2^1100 has a finite log probability.
   list(supmin = sum(score[low]), supmax = sum(score[high]),
        log_p_min = sum(log_min), log_p_max = sum(log_max),
-       observed_min = observed_min, observed_max = observed_max)
+       observed_min = observed_min, observed_max = observed_max,
+       low = low, high = high)
 }
 
 #' Exact CGF of a linear statistic under the within-stratum permutation null
@@ -91,6 +92,10 @@
 #' within each stratum). The returned object carries the exact permutation mean,
 #' variance, and support of `T`, plus closures for `K(theta)` and its first two
 #' derivatives, which [saddlepoint_tail()] inverts into a tail probability.
+#'
+#' We compute the derivatives as the mean and variance of the
+#' treated sum when we weight each assignment by `exp(theta * T)`.
+#' We report both derivatives in the original score units.
 #'
 #' @param score numeric vector of per-unit scores `c_i` (for a centred
 #'   representation, the within-stratum-centred values).
@@ -128,35 +133,87 @@ fastperm_linear_cgf <- function(score, treatment, strata) {
   endpoints <- .linear_endpoints(score, treatment, idx, mb)
   mean0 <- 0
   var0 <- 0
+  centered <- numeric(n)
   for (b in seq_along(idx)) {
-    ix <- idx[[b]]; c <- score[ix]; m <- mb[b]; nbb <- nb[b]
-    mean0 <- mean0 + (m / nbb) * sum(c)
-    if (nbb > 1 && m > 0 && m < nbb) {
-      w <- m * (nbb - m) / (nbb * (nbb - 1))      # finite-population factor
-      var0 <- var0 + w * sum((c - mean(c))^2)
+    ix <- idx[[b]]
+    x <- score[ix]
+    m <- mb[b]
+    size <- nb[b]
+    mean0 <- mean0 + (m / size) * sum(x)
+    if (m > 0 && m < size) {
+      centered[ix] <- x - mean(x)
+      w <- m * (size - m) / (size * (size - 1))
+      var0 <- var0 + w * sum(centered[ix]^2)
     }
   }
 
-  ## K(theta) = sum_b log M_b(theta). A stratum with m in {0, n_b} contributes a
-  ## deterministic amount; the rest use the elementary-symmetric MGF.
+  # A fixed step in theta can be huge for one choice of score units
+  # and too small to measure a change for another. Work with the
+  # centered sum in units of its largest individual deviation.
+  unit <- max(abs(centered))
+  if (unit == 0) { unit <- 1 }
+  x <- centered / unit
+  scaled <- .scaled_linear_cgf(x, idx, mb, nb)
+  # Keep the distances in centered units for the reflected tail.
+  # A fixed block may otherwise obscure the entire varying range.
+  scaled$observed <- sum(x[as.logical(treatment)])
+  scaled$supmin <- sum(x[endpoints$low])
+  scaled$supmax <- sum(x[endpoints$high])
+  endpoints$low <- endpoints$high <- NULL
+
+  # Keep the original log-sum for the public CGF. Adding the mean
+  # back to a centered log-sum can erase a small log probability.
   cgf <- function(theta) {
     acc <- 0
     for (b in seq_along(idx)) {
-      ix <- idx[[b]]; m <- mb[b]; nbb <- nb[b]
-      if (m == 0L) next
-      if (m == nbb) { acc <- acc + theta * sum(score[ix]); next }
-      acc <- acc + .log_esym(theta * score[ix], m) - lchoose(nbb, m)
+      ix <- idx[[b]]
+      if (mb[b] == 0) { next }
+      if (mb[b] == nb[b]) {
+        acc <- acc + theta * sum(score[ix])
+      } else {
+        acc <- acc + .log_esym(theta * score[ix], mb[b]) - lchoose(nb[b], mb[b])
+      }
     }
     acc
   }
-  ## central differences; K is smooth and O(1), accurate well past the tail
-  ## digits the saddlepoint needs (checked against the closed-form moments)
-  h <- 1e-3
-  d1 <- function(theta) (cgf(theta + h) - cgf(theta - h)) / (2 * h)
-  d2 <- function(theta) (cgf(theta + h) - 2 * cgf(theta) + cgf(theta - h)) / h^2
-
+  d1 <- function(theta) {
+    if (theta == 0) { return(mean0) }
+    .tilted_moments(score, idx, mb, nb, theta)[1]
+  }
+  d2 <- function(theta) {
+    if (theta == 0) { return(var0) }
+    .tilted_moments(score, idx, mb, nb, theta)[2]
+  }
   moments <- list(cgf = cgf, d1 = d1, d2 = d2, mean = mean0, variance = var0)
-  structure(c(moments, endpoints), class = "fastperm_cgf")
+  internal <- list(unit = unit, scaled = scaled)
+  structure(c(moments, endpoints, internal), class = "fastperm_cgf")
+}
+
+.scaled_linear_cgf <- function(x, idx, mb, nb) {
+  # Fixed strata contribute zero after centering. Keep only the
+  # varying strata for the repeated evaluations during inversion.
+  active <- which(mb > 0 & mb < nb)
+  log_count <- lchoose(nb, mb)
+  variance <- sum(vapply(active, function(b) {
+    w <- mb[b] * (nb[b] - mb[b]) / (nb[b] * (nb[b] - 1))
+    w * sum(x[idx[[b]]]^2)
+  }, numeric(1)))
+  cgf <- function(theta) {
+    if (theta == 0) { return(0) }
+    terms <- vapply(active, function(b) {
+      .log_esym(theta * x[idx[[b]]], mb[b]) - log_count[b]
+    }, numeric(1))
+    sum(terms)
+  }
+  d1 <- function(theta) {
+    if (theta == 0) { return(0) }
+    .tilted_moments(x, idx, mb, nb, theta)[1]
+  }
+  d2 <- function(theta) {
+    if (theta == 0) { return(variance) }
+    .tilted_moments(x, idx, mb, nb, theta)[2]
+  }
+  list(cgf = cgf, d1 = d1, d2 = d2, mean = 0, variance = variance)
 }
 
 #' @export

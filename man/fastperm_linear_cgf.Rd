@@ -33,6 +33,11 @@ within each stratum). The returned object carries the exact permutation mean,
 variance, and support of \code{T}, plus closures for \code{K(theta)} and its first two
 derivatives, which \code{\link[=saddlepoint_tail]{saddlepoint_tail()}} inverts into a tail probability.
 }
+\details{
+We compute the derivatives as the mean and variance of the
+treated sum when we weight each assignment by \code{exp(theta * T)}.
+We report both derivatives in the original score units.
+}
 \examples{
 score <- c(1, 2, 3, 4)
 cg <- fastperm_linear_cgf(score, c(0, 1, 0, 1), rep(1, 4))
