@@ -24,7 +24,10 @@ maximum possible sums, fastRI counts all assignments that attain
 the extreme, including ties. Both tails equal one for a constant sum.
 Outside the range the probability is zero or one. For thresholds
 strictly inside the range, fastRI uses the Lugannani-Rice saddlepoint
-approximation. For very small probabilities use \code{log.p = TRUE}.
+approximation with a normal approximation very near the mean.
+If the Lugannani-Rice calculation gives an invalid probability,
+fastRI reports an error. For very small probabilities use
+\code{log.p = TRUE}.
 }
 \details{
 If distinct extremes both round to \code{t}, fastRI reports a precision

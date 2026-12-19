@@ -22,7 +22,10 @@
     while (d1(lo) > t && lo > -1e6) lo <- lo * 2
     if (d1(lo) > t) return(lo)
   }
-  stats::uniroot(function(th) d1(th) - t, c(lo, hi), tol = 1e-10)$root
+  # Just beyond the central calculation, small errors in the root
+  # are amplified by the two reciprocals in the tail correction.
+  tol <- if (isTRUE(cg$centered_units)) { 1e-13 } else { 1e-10 }
+  stats::uniroot(function(th) { d1(th) - t }, c(lo, hi), tol = tol)$root
 }
 
 ## log P(T >= t) for t >= mu (the small upper tail), Lugannani-Rice in Mills-ratio
@@ -31,9 +34,12 @@
   th <- .solve_saddle(cg, t)
   if (abs(th) < 1e-6)
     return(stats::pnorm((t - cg$mean) / sqrt(cg$d2(0)), lower.tail = FALSE, log.p = TRUE))
+  if (isTRUE(cg$centered_units) && abs(th) <= 0.01) {
+    return(.central_lr_log(cg, th))
+  }
   w <- sign(th) * sqrt(2 * (th * t - cg$cgf(th))); u <- th * sqrt(cg$d2(th))
   R <- exp(stats::pnorm(w, lower.tail = FALSE, log.p = TRUE) - stats::dnorm(w, log = TRUE))
-  stats::dnorm(w, log = TRUE) + log(R + 1 / u - 1 / w)   # tail = phi(w)[R + 1/u - 1/w]
+  .checked_lr_log(stats::dnorm(w, log = TRUE), R + 1 / u - 1 / w)   # tail = phi(w)[R + 1/u - 1/w]
 }
 
 ## log P(T <= t) for t <= mu (the small lower tail), the reflected Mills form
@@ -41,9 +47,12 @@
   th <- .solve_saddle(cg, t)
   if (abs(th) < 1e-6)
     return(stats::pnorm((t - cg$mean) / sqrt(cg$d2(0)), lower.tail = TRUE, log.p = TRUE))
+  if (isTRUE(cg$centered_units) && abs(th) <= 0.01) {
+    return(.central_lr_log(cg, th))
+  }
   w <- sign(th) * sqrt(2 * (th * t - cg$cgf(th))); u <- th * sqrt(cg$d2(th))
   M <- exp(stats::pnorm(w, log.p = TRUE) - stats::dnorm(w, log = TRUE))  # Phi(w)/phi(w)
-  stats::dnorm(w, log = TRUE) + log(M + 1 / w - 1 / u)   # tail = phi(w)[M + 1/w - 1/u]
+  .checked_lr_log(stats::dnorm(w, log = TRUE), M + 1 / w - 1 / u)   # tail = phi(w)[M + 1/w - 1/u]
 }
 
 #' Saddlepoint tail probability of a linear statistic
@@ -53,7 +62,10 @@
 #' the extreme, including ties. Both tails equal one for a constant sum.
 #' Outside the range the probability is zero or one. For thresholds
 #' strictly inside the range, fastRI uses the Lugannani-Rice saddlepoint
-#' approximation. For very small probabilities use `log.p = TRUE`.
+#' approximation with a normal approximation very near the mean.
+#' If the Lugannani-Rice calculation gives an invalid probability,
+#' fastRI reports an error. For very small probabilities use
+#' `log.p = TRUE`.
 #'
 #' If distinct extremes both round to `t`, fastRI reports a precision
 #' error. For a one-sided test at an observed extreme, [fastperm_spa_linear()]
@@ -107,6 +119,7 @@ saddlepoint_tail <- function(cgf, t, lower.tail = FALSE, log.p = FALSE) {
     if (!is.null(cg$scaled)) {
       t <- (t - cg$mean) / cg$unit
       cg <- cg$scaled
+      cg$centered_units <- TRUE
     }
     if (lower.tail) {
       if (t <= cg$mean) {
