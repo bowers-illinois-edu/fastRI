@@ -1,5 +1,17 @@
 # fastRI 0.1.1
 
+* For linear statistics we now preserve small differences between
+  scores with a large common offset within a stratum. Rounding the
+  stratum means could change the permutation mean, standard deviation
+  and saddlepoint p-value. We also compute the standard deviation
+  before restoring the original score units so that an intermediate
+  sum of squares need not fit in R's numeric range.
+
+* When treatment varies in just one stratum with one treated unit
+  or one control, `fastperm_spa_linear()` now computes exact p-values
+  for all three alternatives, including ties. For a supplied interior
+  threshold, `saddlepoint_tail()` still computes an approximation.
+
 * Near the permutation mean, `saddlepoint_tail()` and
   `fastperm_spa_linear()` now evaluate the linear saddlepoint
   approximation more accurately. In some cases fastRI 0.1.0

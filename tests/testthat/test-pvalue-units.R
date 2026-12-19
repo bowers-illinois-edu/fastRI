@@ -43,6 +43,13 @@ test_that("close but distinct distances do not create an extra tie", {
       expect_gt(s[2], s[3] / 2)
       fit <- fastperm_spa_linear(s, c(1, 0, 0), rep(1, 3))
       expect_equal(fit$p.value, 1 / 3, tolerance = 1e-12)
+
+      # The second randomization gives the same sums twice. We
+      # still need the comparison at the opposite extreme when
+      # more than one stratum has a random assignment.
+      paired <- fastperm_spa_linear(c(s, 0, 0), c(1, 0, 0, 1, 0),
+                                     c(1, 1, 1, 2, 2))
+      expect_equal(paired$p.value, 2/6, tolerance = 1e-12)
     }
   }
 })

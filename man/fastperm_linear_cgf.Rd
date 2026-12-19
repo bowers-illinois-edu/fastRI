@@ -34,6 +34,10 @@ variance, and support of \code{T}, plus closures for \code{K(theta)} and its fir
 derivatives, which \code{\link[=saddlepoint_tail]{saddlepoint_tail()}} inverts into a tail probability.
 }
 \details{
+The variance can exceed the range of R numbers or round to zero
+even when R can store the standard deviation. Use the \code{sd} returned
+by \code{\link[=fastperm_spa_linear]{fastperm_spa_linear()}} in this case.
+
 We compute the derivatives as the mean and variance of the
 treated sum when we weight each assignment by \code{exp(theta * T)}.
 We report both derivatives in the original score units.

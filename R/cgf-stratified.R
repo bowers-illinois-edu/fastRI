@@ -93,6 +93,10 @@
 #' variance, and support of `T`, plus closures for `K(theta)` and its first two
 #' derivatives, which [saddlepoint_tail()] inverts into a tail probability.
 #'
+#' The variance can exceed the range of R numbers or round to zero
+#' even when R can store the standard deviation. Use the `sd` returned
+#' by [fastperm_spa_linear()] in this case.
+#'
 #' We compute the derivatives as the mean and variance of the
 #' treated sum when we weight each assignment by `exp(theta * T)`.
 #' We report both derivatives in the original score units.
@@ -116,6 +120,12 @@
 #' cg$mean
 #' @export
 fastperm_linear_cgf <- function(score, treatment, strata) {
+  .linear_setup(score, treatment, strata)$cgf
+}
+
+# Share the validated strata and treated counts with the observed
+# test without changing the public CGF or regrouping the data.
+.linear_setup <- function(score, treatment, strata) {
   score <- as.numeric(score)
   treatment <- as.numeric(treatment)
   n <- length(score)
@@ -131,29 +141,14 @@ fastperm_linear_cgf <- function(score, treatment, strata) {
   nb  <- unname(lengths(idx))
 
   endpoints <- .linear_endpoints(score, treatment, idx, mb)
-  mean0 <- 0
-  var0 <- 0
-  centered <- numeric(n)
-  for (b in seq_along(idx)) {
-    ix <- idx[[b]]
-    x <- score[ix]
-    m <- mb[b]
-    size <- nb[b]
-    mean0 <- mean0 + (m / size) * sum(x)
-    if (m > 0 && m < size) {
-      centered[ix] <- x - mean(x)
-      w <- m * (size - m) / (size * (size - 1))
-      var0 <- var0 + w * sum(centered[ix]^2)
-    }
-  }
-
-  # A fixed step in theta can be huge for one choice of score units
-  # and too small to measure a change for another. Work with the
-  # centered sum in units of its largest individual deviation.
-  unit <- max(abs(centered))
-  if (unit == 0) { unit <- 1 }
-  x <- centered / unit
+  coordinates <- .linear_coordinates(score, idx, mb, nb)
+  mean0 <- coordinates$mean
+  unit <- coordinates$unit
+  x <- coordinates$centered
   scaled <- .scaled_linear_cgf(x, idx, mb, nb)
+  # Multiplying by the unit twice avoids squaring a large unit
+  # before multiplying by a scaled variance smaller than one.
+  var0 <- (scaled$variance * unit) * unit
   # Keep the distances in centered units for the reflected tail.
   # A fixed block may otherwise obscure the entire varying range.
   scaled$observed <- sum(x[as.logical(treatment)])
@@ -186,7 +181,17 @@ fastperm_linear_cgf <- function(score, treatment, strata) {
   }
   moments <- list(cgf = cgf, d1 = d1, d2 = d2, mean = mean0, variance = var0)
   internal <- list(unit = unit, scaled = scaled)
-  structure(c(moments, endpoints, internal), class = "fastperm_cgf")
+  cg <- structure(c(moments, endpoints, internal), class = "fastperm_cgf")
+
+  # A block with equal scores can still have random assignments.
+  # Determine eligibility from treatment counts alone.
+  varying <- which(mb > 0 & mb < nb)
+  choice <- NULL
+  if (length(varying) == 1L &&
+      (mb[varying] == 1 || nb[varying] - mb[varying] == 1)) {
+    choice <- idx[[varying]]
+  }
+  list(cgf = cg, choice = choice)
 }
 
 .scaled_linear_cgf <- function(x, idx, mb, nb) {
@@ -220,6 +225,6 @@ fastperm_linear_cgf <- function(score, treatment, strata) {
 print.fastperm_cgf <- function(x, ...) {
   cat("<fastperm_cgf> linear statistic under within-stratum permutation\n")
   cat(sprintf("  mean %.4g, sd %.4g, support [%.4g, %.4g]\n",
-              x$mean, sqrt(x$variance), x$supmin, x$supmax))
+              x$mean, .linear_sd(x), x$supmin, x$supmax))
   invisible(x)
 }

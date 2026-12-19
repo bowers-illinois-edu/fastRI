@@ -38,17 +38,17 @@ test_that("even the closest thresholds outside the attainable sums are impossibl
 
 test_that("a large fixed contribution cannot turn an interior sum into an extreme", {
   # The three possible sums differ by one even after adding 2^40.
-  # At the middle sum the current approximation gives 1/2 per tail.
-  # This checks continuity with the existing interior calculation.
-  # The exact inclusive probability there is 2/3, a separate goal.
+  # The observed labels identify the middle choice. Two of the
+  # three choices belong to each inclusive tail. At a supplied
+  # numeric threshold saddlepoint_tail still approximates the tail.
   z <- c(0, 1, 0, 1)
   block <- c(1, 1, 1, 2)
   for (offset in c(0, 2^40)) {
     y <- c(-1, 0, 1, offset)
     upper <- fastperm_spa_linear(y, z, block, "greater")
     lower <- fastperm_spa_linear(y, z, block, "less")
-    expect_equal(upper$p.value, 1/2)
-    expect_equal(lower$p.value, 1/2)
+    expect_equal(upper$p.value, 2/3)
+    expect_equal(lower$p.value, 2/3)
     expect_equal(saddlepoint_tail(upper$cgf, offset), 1/2)
     expect_equal(saddlepoint_tail(lower$cgf, offset, lower.tail = TRUE), 1/2)
   }
