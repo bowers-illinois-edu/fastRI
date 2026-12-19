@@ -1,3 +1,16 @@
+# fastRI 0.1.1
+
+* Near the permutation mean, `saddlepoint_tail()` and
+  `fastperm_spa_linear()` now evaluate the linear saddlepoint
+  approximation more accurately. In some cases fastRI 0.1.0
+  returned `NaN` or a value outside [0, 1].
+* Both functions now report an error if the Lugannani-Rice
+  formula gives an invalid probability, including for the
+  opposite tail of a two-sided test. With few distinct sums,
+  the approximation can still differ substantially from the
+  exact p-value.
+* We left the samplers and their defaults unchanged.
+
 # fastRI 0.1.0
 
 This is the first versioned release under the fastRI name. The

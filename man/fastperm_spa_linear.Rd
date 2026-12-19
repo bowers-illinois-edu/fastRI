@@ -32,7 +32,10 @@ Computes the within-stratum permutation p-value of the linear statistic
 \verb{T = sum_i treatment_i * score_i} with each stratum's treated count
 fixed. For one-sided tests at the smallest or largest possible sum,
 fastRI computes the exact probability, including ties. For interior
-thresholds it uses the saddlepoint approximation in \code{\link[=saddlepoint_tail]{saddlepoint_tail()}}.
+thresholds it uses the approximation in \code{\link[=saddlepoint_tail]{saddlepoint_tail()}}.
+If the Lugannani-Rice calculation gives an invalid probability,
+fastRI reports an error. In a two-sided test this can happen
+in either tail, even when the observed sum is an extreme.
 }
 \details{
 For a two-sided test we keep the observed sum and reflect its

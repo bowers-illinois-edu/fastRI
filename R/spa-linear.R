@@ -15,7 +15,10 @@
 #' `T = sum_i treatment_i * score_i` with each stratum's treated count
 #' fixed. For one-sided tests at the smallest or largest possible sum,
 #' fastRI computes the exact probability, including ties. For interior
-#' thresholds it uses the saddlepoint approximation in [saddlepoint_tail()].
+#' thresholds it uses the approximation in [saddlepoint_tail()].
+#' If the Lugannani-Rice calculation gives an invalid probability,
+#' fastRI reports an error. In a two-sided test this can happen
+#' in either tail, even when the observed sum is an extreme.
 #'
 #' For a two-sided test we keep the observed sum and reflect its
 #' distance from the permutation mean into the other tail. When
@@ -88,6 +91,7 @@ fastperm_spa_linear <- function(score, treatment, strata,
     stop("Insufficient precision to distinguish an interior threshold from an extreme.",
          call. = FALSE)
   }
+  scaled$centered_units <- TRUE
   if (lower) { exp(.lr_lower_log(scaled, t)) } else { exp(.lr_upper_log(scaled, t)) }
 }
 
