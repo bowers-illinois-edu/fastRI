@@ -8,7 +8,7 @@ and quadratic statistics.
 
 ## Installation
 
-Version 0.1.0 requires R 4.1 or later and a C++ compiler to build from
+Version 0.1.1 requires R 4.1 or later and a C++ compiler to build from
 source. From a local checkout we can install with
 
 ``` sh
@@ -20,7 +20,7 @@ from GitHub, including the vignettes.
 
 ``` r
 
-remotes::install_github("bowers-illinois-edu/fastRI@v0.1.0",
+remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1",
                         build_vignettes = TRUE)
 ```
 
@@ -307,9 +307,9 @@ also reports a precision error when distinct extremes both round to the
 supplied threshold.
 
 For thresholds strictly between the smallest and largest sums, fastRI
-still uses a continuous saddlepoint approximation. For two-sided tests
-we evaluate both tails at the observed distance from the mean. Either
-threshold can fall inside the range.
+approximates each tail. Very near the mean fastRI uses a normal
+approximation. If the Lugannani-Rice calculation gives an invalid
+probability in either tail, fastRI reports an error.
 
 With ten pairs scored 0 and 1 we can treat the person scoring 1 in eight
 pairs. The exact upper tail is (45 + 10 + 1)/1024 = 0.0546875. Both

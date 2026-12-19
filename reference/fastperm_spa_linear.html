@@ -3,11 +3,17 @@
 T = sum_i treatment_i * score_i with each stratum's treated count
 fixed. For one-sided tests at the smallest or largest possible sum,
 fastRI computes the exact probability, including ties. For interior
-thresholds it uses the saddlepoint approximation in saddlepoint_tail()."><meta property="og:description" content="Computes the within-stratum permutation p-value of the linear statistic
+thresholds it uses the approximation in saddlepoint_tail().
+If the Lugannani-Rice calculation gives an invalid probability,
+fastRI reports an error. In a two-sided test this can happen
+in either tail, even when the observed sum is an extreme."><meta property="og:description" content="Computes the within-stratum permutation p-value of the linear statistic
 T = sum_i treatment_i * score_i with each stratum's treated count
 fixed. For one-sided tests at the smallest or largest possible sum,
 fastRI computes the exact probability, including ties. For interior
-thresholds it uses the saddlepoint approximation in saddlepoint_tail()."></head><body>
+thresholds it uses the approximation in saddlepoint_tail().
+If the Lugannani-Rice calculation gives an invalid probability,
+fastRI reports an error. In a two-sided test this can happen
+in either tail, even when the observed sum is an extreme."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -15,7 +21,7 @@ thresholds it uses the saddlepoint approximation in saddlepoint_tail()."></head>
 
     <a class="navbar-brand me-2" href="../index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,7 +57,10 @@ thresholds it uses the saddlepoint approximation in saddlepoint_tail()."></head>
 <code>T = sum_i treatment_i * score_i</code> with each stratum's treated count
 fixed. For one-sided tests at the smallest or largest possible sum,
 fastRI computes the exact probability, including ties. For interior
-thresholds it uses the saddlepoint approximation in <code><a href="saddlepoint_tail.html">saddlepoint_tail()</a></code>.</p>
+thresholds it uses the approximation in <code><a href="saddlepoint_tail.html">saddlepoint_tail()</a></code>.
+If the Lugannani-Rice calculation gives an invalid probability,
+fastRI reports an error. In a two-sided test this can happen
+in either tail, even when the observed sum is an extreme.</p>
     </div>
 
     <div class="section level2">

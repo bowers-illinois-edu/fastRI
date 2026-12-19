@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -59,11 +59,11 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>Version 0.1.0 requires R 4.1 or later and a C++ compiler to build from source. From a local checkout we can install with</p>
+<p>Version 0.1.1 requires R 4.1 or later and a C++ compiler to build from source. From a local checkout we can install with</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL .</span></code></pre></div>
 <p>After publication, the following command will install the tagged version from GitHub, including the vignettes.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.1.0"</span>,</span>
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.1.1"</span>,</span>
 <span>                        build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>We renamed the package from <code>fastperm</code> to <code>fastRI</code>. Existing functions keep their original names, including <code><a href="reference/fastperm_spa_linear.html">fastRI::fastperm_spa_linear()</a></code>.</p>
 </div>
@@ -267,7 +267,7 @@
 <h2 id="known-limitations">Known limitations<a class="anchor" aria-label="anchor" href="#known-limitations"></a>
 </h2>
 <p>When R stores the <a href="https://github.com/bowers-illinois-edu/fastRI/blob/main/docs/rounded-extremes.md" class="external-link">minimum and maximum as the same number</a>, <code><a href="reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> can still identify an observed extreme from the treatment labels for a one-sided test. If an interior sum rounds to an extreme, fastRI reports a precision error. <code><a href="reference/saddlepoint_tail.html">saddlepoint_tail()</a></code> also reports a precision error when distinct extremes both round to the supplied threshold.</p>
-<p>For thresholds strictly between the smallest and largest sums, fastRI still uses a continuous saddlepoint approximation. For two-sided tests we evaluate both tails at the observed distance from the mean. Either threshold can fall inside the range.</p>
+<p>For thresholds strictly between the smallest and largest sums, fastRI approximates each tail. Very near the mean fastRI uses a normal approximation. If the Lugannani-Rice calculation gives an invalid probability in either tail, fastRI reports an error.</p>
 <p>With ten pairs scored 0 and 1 we can treat the person scoring 1 in eight pairs. The exact upper tail is (45 + 10 + 1)/1024 = 0.0546875. Both approximations give p-values below 0.05.</p>
 <p>A continuous approximation can give a smaller p-value than any we could obtain by enumerating assignments. When this could affect a decision we can use exact enumeration where feasible or compare with a test using sampled assignments. The <a href="https://bowers-illinois-edu.github.io/fastRI/articles/mathematical-foundations.html">mathematical vignette</a> explains the quadratic approximation.</p>
 </div>

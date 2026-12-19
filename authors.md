@@ -13,12 +13,12 @@ Source:
 [`DESCRIPTION`](https://github.com/bowers-illinois-edu/fastRI/blob/main/DESCRIPTION)
 
 Bowers J (2026). *fastRI: Fast Randomization Inference*. R package
-version 0.1.0, <https://bowers-illinois-edu.github.io/fastRI/>.
+version 0.1.1, <https://bowers-illinois-edu.github.io/fastRI/>.
 
     @Manual{,
       title = {fastRI: Fast Randomization Inference},
       author = {Jake Bowers},
       year = {2026},
-      note = {R package version 0.1.0},
+      note = {R package version 0.1.1},
       url = {https://bowers-illinois-edu.github.io/fastRI/},
     }
