@@ -8,18 +8,17 @@ p-values for linear and quadratic statistics.
 
 ## Installation
 
-Version 0.1.1 requires R 4.1 or later and a C++ compiler to build
+Version 0.1.2 requires R 4.1 or later and a C++ compiler to build
 from source. From a local checkout we can install with
 
 ```sh
 R CMD INSTALL .
 ```
 
-After publication, the following command will install the tagged
-version from GitHub, including the vignettes.
+To install the tagged version from GitHub with the vignettes, run
 
 ```r
-remotes::install_github("bowers-illinois-edu/fastRI@v0.1.1",
+remotes::install_github("bowers-illinois-edu/fastRI@v0.1.2",
                         build_vignettes = TRUE)
 ```
 
@@ -301,6 +300,9 @@ approximation but an interior sum rounds to an extreme, fastRI
 reports a precision error.
 `saddlepoint_tail()` also reports a precision error when distinct
 extremes both round to the supplied threshold.
+If rounding prevents fastRI from locating the saddlepoint reliably,
+it now reports a precision error. This can happen when score
+differences vary widely across strata.
 
 At interior thresholds `saddlepoint_tail()` approximates each tail.
 For observed sums `fastperm_spa_linear()` uses that approximation

@@ -1,3 +1,27 @@
+# fastRI 0.1.2
+
+If you used `fastperm_spa_linear()` or `saddlepoint_tail()` in an
+earlier version, consider repeating the calculation, especially
+when score differences vary widely across strata, scores are tied,
+or a large contribution is fixed across assignments.
+
+* The saddlepoint search could stop too early and change a test
+  decision. Consider 12 pairs with one treated person per pair.
+  Eight pairs have scores −1 and 1, and four have scores −10⁻⁸ and
+  10⁻⁸. The higher scorer receives treatment in all eight large pairs
+  and three small pairs. The approximate upper-tail p-value changed
+  from 0.07275 in 0.1.1 to 0.000953 in 0.1.2. Exactly five of the
+  4,096 assignments reach or exceed the observed sum, giving an
+  exact p-value of 0.001221.
+* When rounding prevents a reliable search, fastRI now reports a
+  precision error. In a two-sided test this can happen in either tail.
+* We corrected rounding errors in the variance for tied scores and
+  in the observed sum when a large contribution is fixed.
+* Computing the cumulant generating function and its first two
+  derivatives together in C++ made one-sided linear tests about
+  9 to 20 times faster across five benchmark designs on two machines.
+  The exact cases, samplers and their defaults are unchanged.
+
 # fastRI 0.1.1
 
 * For linear statistics we now preserve small differences between

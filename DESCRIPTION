@@ -1,6 +1,6 @@
 Package: fastRI
 Title: Fast Randomization Inference
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: c(
     person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre")),
     person("Daniel", "Steinberg", role = c("ctb", "cph"),
