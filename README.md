@@ -235,6 +235,29 @@ We add the observation once and keep every random recurrence.
 For [blocked designs](https://github.com/bowers-illinois-edu/fastRI/blob/main/docs/public-rank-sums.md), supply `strata` to
 hold the observed treated count fixed within each block.
 
+## One treated unit or one control
+
+When treatment varies in just one stratum with one treated unit or
+one control, `fastperm_spa_linear()` computes exact p-values. We can
+ignore strata where everyone receives the same treatment because they
+add the same amount to every treated sum.
+
+Suppose we treat the person scoring 0. Two of the three possible
+scores are at least 0, so the upper-tail p-value is 2/3. If we leave
+that person as the only control, we subtract the control's score
+from the total. The lower-tail p-value is then 2/3.
+
+```r
+library(fastRI)
+y <- c(-1, 0, 1)
+z <- c(0, 1, 0)
+fastperm_spa_linear(y, z, rep(1, 3), "greater")$p.value
+fastperm_spa_linear(y, 1 - z, rep(1, 3), "less")$p.value
+```
+
+For a two-sided test we compare absolute distances from the
+permutation mean. We include ties in all three tests.
+
 ## Approximating tails
 
 ```r
@@ -273,13 +296,15 @@ with `saddlepoint_tail(cg, cg$supmax, log.p = TRUE)`, where
 
 When R stores the [minimum and maximum as the same number](https://github.com/bowers-illinois-edu/fastRI/blob/main/docs/rounded-extremes.md),
 `fastperm_spa_linear()` can still identify an observed extreme
-from the treatment labels for a one-sided test. If an interior
-sum rounds to an extreme, fastRI reports a precision error.
+from the treatment labels for a one-sided test. When we need an
+approximation but an interior sum rounds to an extreme, fastRI
+reports a precision error.
 `saddlepoint_tail()` also reports a precision error when distinct
 extremes both round to the supplied threshold.
 
-For thresholds strictly between the smallest and largest sums,
-fastRI approximates each tail. Very near the mean fastRI uses
+At interior thresholds `saddlepoint_tail()` approximates each tail.
+For observed sums `fastperm_spa_linear()` uses that approximation
+outside the exact cases above. Very near the mean fastRI uses
 a normal approximation. If the Lugannani-Rice calculation gives
 an invalid probability in either tail, fastRI reports an error.
 

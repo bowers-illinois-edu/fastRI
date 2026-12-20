@@ -27,8 +27,24 @@ test_that("a rounded threshold cannot identify two different extremes", {
     expect_error(saddlepoint_tail(cg, 2^60, lower.tail = lower),
                  "precision")
   }
-  expect_error(fastperm_spa_linear(y, middle, block, "greater"), "precision")
-  expect_error(fastperm_spa_linear(y, middle, block, "less"), "precision")
+  # The labels identify the middle choice despite the rounded total.
+  expect_equal(fastperm_spa_linear(y, middle, block, "greater")$p.value, 2/3)
+  expect_equal(fastperm_spa_linear(y, middle, block, "less")$p.value, 2/3)
+  expect_equal(fastperm_spa_linear(y, middle, block)$p.value, 1)
+
+  # With two of four treated, an interior sum can still round to
+  # both endpoints. Keep the precision error outside the new design.
+  x <- c(-1, 0, 0, 1, 2^60)
+  z <- c(0, 1, 1, 0, 1)
+  b <- c(1, 1, 1, 1, 2)
+  for (side in c("greater", "less")) {
+    expect_error(fastperm_spa_linear(x, z, b, side), "precision")
+  }
+  # Either zero can accompany the -1 or the 1 at the two extremes.
+  low <- c(1, 1, 0, 0, 1)
+  high <- c(0, 1, 0, 1, 1)
+  expect_equal(fastperm_spa_linear(x, low, b, "less")$p.value, 2/6)
+  expect_equal(fastperm_spa_linear(x, high, b, "greater")$p.value, 2/6)
 
   # A genuinely constant sum still has probability one in both tails.
   fixed <- fastperm_linear_cgf(c(0, 0, 0, 2^60), middle, block)

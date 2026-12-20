@@ -1,21 +1,19 @@
-## spa-linear.R --- user-facing saddlepoint p-value for a linear statistic on a
-## stratified (within-stratum permutation) design.
-##
-## This is the convenience that callers (including riposte) use: give the scores,
-## the observed treatment, and the strata, and get back the saddlepoint
-## permutation p-value for the linear statistic T = sum_i z_i score_i, without
-## drawing a single re-randomization. It builds the CGF, evaluates the observed
-## statistic, and inverts the requested tail. The two-sided p-value is taken
-## about the permutation mean, the continuous-saddlepoint analogue of a two-sided
-## permutation p-value.
-
-#' Saddlepoint permutation p-value for a linear statistic
+#' Permutation p-value for an observed treated sum
 #'
-#' Computes the within-stratum permutation p-value of the linear statistic
-#' `T = sum_i treatment_i * score_i` with each stratum's treated count
-#' fixed. For one-sided tests at the smallest or largest possible sum,
-#' fastRI computes the exact probability, including ties. For interior
-#' thresholds it uses the approximation in [saddlepoint_tail()].
+#' We hold the number treated fixed within each stratum and compute a
+#' p-value for `T = sum(treatment * score)`. Both one-sided and two-sided
+#' tests include ties. For a two-sided test we compare absolute distances
+#' from the permutation mean.
+#'
+#' If treatment varies in just one stratum and that stratum has one
+#' treated unit or one control, fastRI computes the exact p-value for
+#' all three alternatives. Each unit in that stratum has the same chance
+#' of being the only treated unit or the only control. The other strata
+#' contribute the same amount to every treated sum.
+#'
+#' In other designs fastRI computes exact one-sided probabilities at
+#' the smallest and largest possible sums. For interior thresholds
+#' fastRI uses the approximation in [saddlepoint_tail()].
 #' If the Lugannani-Rice calculation gives an invalid probability,
 #' fastRI reports an error. In a two-sided test this can happen
 #' in either tail, even when the observed sum is an extreme.
@@ -24,13 +22,18 @@
 #' distance from the permutation mean into the other tail. When
 #' rounding could change whether the opposite extreme ties, we
 #' compare the scores as stored by R using integer arithmetic.
-#' If we cannot distinguish an interior threshold from an extreme
+#' When approximating a tail, if we cannot distinguish an interior threshold from an extreme
 #' after centering, we report a precision error.
 #'
 #' For a one-sided test, fastRI identifies an observed extreme by comparing
 #' treated and control scores within each stratum. This works even when R
-#' stores the smallest and largest sums as the same number. If an interior
-#' observation rounds to an extreme, fastRI reports a precision error.
+#' stores the smallest and largest sums as the same number. If we need an
+#' approximation but the observation rounds to an extreme, fastRI reports
+#' a precision error.
+#'
+#' We compute the standard deviation in scaled units before restoring
+#' the original units. This lets us report a finite, positive standard
+#' deviation even when the variance overflows or rounds to zero.
 #'
 #' @inheritParams fastperm_linear_cgf
 #' @param alternative `"two.sided"` (default), `"greater"` (`P(T >= t_obs)`), or
@@ -38,6 +41,8 @@
 #' @return a list with `p.value`, the observed `statistic`, the permutation
 #'   `mean` and `sd`, the `alternative`, and the underlying `cgf` object.
 #' @examples
+#' # With one treated unit, two of the three possible scores are at least 0.
+#' fastperm_spa_linear(c(-1, 0, 1), c(0, 1, 0), rep(1, 3), "greater")$p.value
 #' score <- c(1, 2, 3, 4)
 #' fastperm_spa_linear(score, c(0, 1, 0, 1), rep(1, 4), alternative = "greater")$p.value
 #' # Two of the six assignments attain the maximum sum of 5.
@@ -46,13 +51,18 @@
 fastperm_spa_linear <- function(score, treatment, strata,
                                 alternative = c("two.sided", "greater", "less")) {
   alternative <- match.arg(alternative)
-  cg <- fastperm_linear_cgf(score, treatment, strata)
-  t_obs <- sum(as.numeric(treatment) * as.numeric(score))
+  score <- as.numeric(score)
+  treatment <- as.numeric(treatment)
+  setup <- .linear_setup(score, treatment, strata)
+  cg <- setup$cgf
+  t_obs <- sum(treatment * score)
 
-  # At an observed extreme the labels identify the event even if the
-  # totals have lost the difference. The opposite tail includes everyone.
+  # Use the original scores before comparing any rounded totals.
   if (cg$observed_min && cg$observed_max) {
     p <- 1
+  } else if (!is.null(setup$choice)) {
+    i <- setup$choice
+    p <- .one_choice_tail(score[i], treatment[i], alternative)
   } else if (alternative == "greater" && cg$observed_max) {
     p <- exp(cg$log_p_max)
   } else if (alternative == "less" && cg$observed_min) {
@@ -74,13 +84,12 @@ fastperm_spa_linear <- function(score, treatment, strata,
     } else {
       observed <- .centered_tail(cg$scaled, cg$scaled$observed, lower)
     }
-    opposite <- .reflected_tail(cg, lower, as.numeric(score),
-                                as.numeric(treatment), strata)
+    opposite <- .reflected_tail(cg, lower, score, treatment, strata)
     p <- min(1, observed + opposite)
   } else {
     p <- saddlepoint_tail(cg, t_obs, lower.tail = alternative == "less")
   }
-  list(p.value = p, statistic = t_obs, mean = cg$mean, sd = sqrt(cg$variance),
+  list(p.value = p, statistic = t_obs, mean = cg$mean, sd = .linear_sd(cg),
        alternative = alternative, cgf = cg)
 }
 

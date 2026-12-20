@@ -30,21 +30,27 @@ test_that("a non-extreme observed sum has a finite p-value near the mean", {
   s <- c(-1, 2e-6, 1 - 2e-6)
   r <- fastperm_spa_linear(s, c(0, 1, 0), rep(1, 3), "greater")
   expect_equal(r$statistic, s[2])
-  expect_lt(abs(r$p.value - 0.49999945032162446), 1e-8)
+  expect_equal(r$p.value, 2/3)
+  approx <- saddlepoint_tail(r$cgf, s[2])
+  expect_lt(abs(approx - 0.49999945032162446), 1e-8)
 })
 
 test_that("a two-sided observation near the mean uses both central tails", {
-  # With one treated person these four scores give a symmetric
-  # distribution about zero. Both thresholds are interior. The
-  # two-sided approximation must be twice the one-sided one,
-  # irrespective of which of the two small scores we observed.
+  # Treat two of four to exercise the approximation. The six
+  # treated sums form three opposite pairs, including two zeros.
+  # The two-sided approximation near zero must be twice the
+  # upper tail at the small positive sum, despite rounding.
   d <- 2e-6
-  s <- c(-1, -d, d, 1)
+  s <- c(-1, -1 + d, 1 - d, 1)
   b <- rep(1, 4)
-  upper <- fastperm_spa_linear(s, as.integer(s == d), b, "greater")$p.value
-  expect_true(upper > 0 && 2 * upper < 1)
-  for (observed in c(-d, d)) {
-    fit <- fastperm_spa_linear(s, as.integer(s == observed), b, "two.sided")
+  z <- c(0, 1, 0, 1)
+  upper <- fastperm_spa_linear(s, z, b, "greater")$p.value
+  # The exact tails 2/6 and 4/6 also differ by a factor of two.
+  # We evaluated the approximation for all six sums at 75 digits
+  # with reference() in dev/central-tail/reference.py.
+  expect_lt(abs(upper - 0.4999993090110101), 1e-8)
+  for (labels in list(z, 1 - z)) {
+    fit <- fastperm_spa_linear(s, labels, b, "two.sided")
     expect_lt(abs(fit$p.value - 2 * upper), 1e-8)
   }
 })
@@ -67,10 +73,17 @@ test_that("invalid approximations stop before a log, complement or two-sided sum
   expect_equal(saddlepoint_tail(cg, 1), 0.01)
   expect_true(is.finite(saddlepoint_tail(cg, 0.2, log.p = TRUE)))
 
-  # The observed sum is an extreme. Only the reflected threshold
-  # requires an approximation. Here that approximation is invalid.
+  # All 200 assignments are at least as far from the mean as
+  # the observed zero. The exact test can bypass the invalid
+  # approximation at the reflected threshold.
   z <- c(1, rep(0, 199))
   s <- c(rep(0, 199), 1)
   expect_equal(fastperm_spa_linear(s, z, rep(1, 200), "less")$p.value, 199/200)
-  expect_error(fastperm_spa_linear(s, z, rep(1, 200)), "Saddlepoint approximation")
+  expect_equal(fastperm_spa_linear(s, z, rep(1, 200))$p.value, 1)
+
+  # The same Bernoulli law arises with two of 400 treated. Only
+  # the reflected threshold requires an approximation here.
+  s <- c(rep(0, 399), 1)
+  z <- c(1, 1, rep(0, 398))
+  expect_error(fastperm_spa_linear(s, z, rep(1, 400)), "Saddlepoint approximation")
 })
