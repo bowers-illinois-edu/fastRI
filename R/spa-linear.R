@@ -14,8 +14,9 @@
 #' In other designs fastRI computes exact one-sided probabilities at
 #' the smallest and largest possible sums. For interior thresholds
 #' fastRI uses the approximation in [saddlepoint_tail()].
-#' If the Lugannani-Rice calculation gives an invalid probability,
-#' fastRI reports an error. In a two-sided test this can happen
+#' If fastRI cannot locate the saddlepoint or the Lugannani-Rice
+#' calculation gives an invalid probability, fastRI reports an error.
+#' In a two-sided test this can happen
 #' in either tail, even when the observed sum is an extreme.
 #'
 #' For a two-sided test we keep the observed sum and reflect its
@@ -87,7 +88,9 @@ fastperm_spa_linear <- function(score, treatment, strata,
     opposite <- .reflected_tail(cg, lower, score, treatment, strata)
     p <- min(1, observed + opposite)
   } else {
-    p <- saddlepoint_tail(cg, t_obs, lower.tail = alternative == "less")
+    # A fixed contribution can erase the difference between the
+    # observed sum and its mean. Sum the centered scores directly.
+    p <- .centered_tail(cg$scaled, cg$scaled$observed, alternative == "less")
   }
   list(p.value = p, statistic = t_obs, mean = cg$mean, sd = .linear_sd(cg),
        alternative = alternative, cgf = cg)
@@ -101,7 +104,7 @@ fastperm_spa_linear <- function(score, treatment, strata,
          call. = FALSE)
   }
   scaled$centered_units <- TRUE
-  if (lower) { exp(.lr_lower_log(scaled, t)) } else { exp(.lr_upper_log(scaled, t)) }
+  exp(.interior_log_tail(scaled, t, lower))
 }
 
 .reflected_tail <- function(cg, lower, score, treatment, strata) {

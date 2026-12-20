@@ -25,8 +25,9 @@ the extreme, including ties. Both tails equal one for a constant sum.
 Outside the range the probability is zero or one. For thresholds
 strictly inside the range, fastRI uses the Lugannani-Rice saddlepoint
 approximation with a normal approximation very near the mean.
-If the Lugannani-Rice calculation gives an invalid probability,
-fastRI reports an error. For very small probabilities use
+If fastRI cannot locate the saddlepoint or the Lugannani-Rice
+calculation gives an invalid probability, fastRI reports an error.
+For very small probabilities use
 \code{log.p = TRUE}.
 }
 \details{

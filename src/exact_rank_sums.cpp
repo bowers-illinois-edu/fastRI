@@ -8,6 +8,7 @@
 #include <R_ext/Visibility.h>
 #include <R_ext/Utils.h>
 
+SEXP joint_tilt(SEXP, SEXP, SEXP, SEXP);
 SEXP exact_linear_tail(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP assignment_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP pair_batch(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -109,6 +110,7 @@ SEXP exact_sums(SEXP scores, SEXP treated, SEXP assignments) {
 }
 
 const R_CallMethodDef methods[] = {
+  {"C_joint_tilt", reinterpret_cast<DL_FUNC>(&joint_tilt), 4},
   {"C_assignment_batch", reinterpret_cast<DL_FUNC>(&assignment_batch), 6},
   {"C_pair_batch", reinterpret_cast<DL_FUNC>(&pair_batch), 6},
   {"C_smaller_batch", reinterpret_cast<DL_FUNC>(&smaller_batch), 6},
