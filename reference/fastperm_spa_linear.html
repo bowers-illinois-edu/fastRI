@@ -40,7 +40,7 @@ from the permutation mean."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Permutation p-value for an observed treated sum</h1>
-      <small class="dont-index">Source: <a href="https://github.com/bowers-illinois-edu/fastRI/blob/v0.1.1/R/spa-linear.R" class="external-link"><code>R/spa-linear.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/bowers-illinois-edu/fastRI/blob/main/R/spa-linear.R" class="external-link"><code>R/spa-linear.R</code></a></small>
       <div class="d-none name"><code>fastperm_spa_linear.Rd</code></div>
     </div>
 
@@ -99,8 +99,9 @@ contribute the same amount to every treated sum.</p>
 <p>In other designs fastRI computes exact one-sided probabilities at
 the smallest and largest possible sums. For interior thresholds
 fastRI uses the approximation in <code><a href="saddlepoint_tail.html">saddlepoint_tail()</a></code>.
-If the Lugannani-Rice calculation gives an invalid probability,
-fastRI reports an error. In a two-sided test this can happen
+If fastRI cannot locate the saddlepoint or the Lugannani-Rice
+calculation gives an invalid probability, fastRI reports an error.
+In a two-sided test this can happen
 in either tail, even when the observed sum is an extreme.</p>
 <p>For a two-sided test we keep the observed sum and reflect its
 distance from the permutation mean into the other tail. When

@@ -54,9 +54,10 @@ In other designs fastRI computes exact one-sided probabilities at the
 smallest and largest possible sums. For interior thresholds fastRI uses
 the approximation in
 [`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md).
-If the Lugannani-Rice calculation gives an invalid probability, fastRI
-reports an error. In a two-sided test this can happen in either tail,
-even when the observed sum is an extreme.
+If fastRI cannot locate the saddlepoint or the Lugannani-Rice
+calculation gives an invalid probability, fastRI reports an error. In a
+two-sided test this can happen in either tail, even when the observed
+sum is an extreme.
 
 For a two-sided test we keep the observed sum and reflect its distance
 from the permutation mean into the other tail. When rounding could
