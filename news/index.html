@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,14 @@
       <small>Source: <a href="https://github.com/bowers-illinois-edu/fastRI/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.2" id="fastri-012">fastRI 0.1.2<a class="anchor" aria-label="anchor" href="#fastri-012"></a></h2>
+<p>If you used <code><a href="../reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> or <code><a href="../reference/saddlepoint_tail.html">saddlepoint_tail()</a></code> in an earlier version, consider repeating the calculation, especially when score differences vary widely across strata, scores are tied, or a large contribution is fixed across assignments.</p>
+<ul><li>The saddlepoint search could stop too early and change a test decision. Consider 12 pairs with one treated person per pair. Eight pairs have scores −1 and 1, and four have scores −10⁻⁸ and 10⁻⁸. The higher scorer receives treatment in all eight large pairs and three small pairs. The approximate upper-tail p-value changed from 0.07275 in 0.1.1 to 0.000953 in 0.1.2. Exactly five of the 4,096 assignments reach or exceed the observed sum, giving an exact p-value of 0.001221.</li>
+<li>When rounding prevents a reliable search, fastRI now reports a precision error. In a two-sided test this can happen in either tail.</li>
+<li>We corrected rounding errors in the variance for tied scores and in the observed sum when a large contribution is fixed.</li>
+<li>Computing the cumulant generating function and its first two derivatives together in C++ made one-sided linear tests about 9 to 20 times faster across five benchmark designs on two machines. The exact cases, samplers and their defaults are unchanged.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="fastri-011">fastRI 0.1.1<a class="anchor" aria-label="anchor" href="#fastri-011"></a></h2>
 <ul><li><p>For linear statistics we now preserve small differences between scores with a large common offset within a stratum. Rounding the stratum means could change the permutation mean, standard deviation and saddlepoint p-value. We also compute the standard deviation before restoring the original score units so that an intermediate sum of squares need not fit in R’s numeric range.</p></li>
