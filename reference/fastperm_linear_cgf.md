@@ -44,6 +44,11 @@ constant over all assignments.
 
 ## Details
 
+The variance can exceed the range of R numbers or round to zero even
+when R can store the standard deviation. Use the `sd` returned by
+[`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
+in this case.
+
 We compute the derivatives as the mean and variance of the treated sum
 when we weight each assignment by `exp(theta * T)`. We report both
 derivatives in the original score units.

@@ -93,7 +93,10 @@ treated sum is constant over all assignments.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>We compute the derivatives as the mean and variance of the
+    <p>The variance can exceed the range of R numbers or round to zero
+even when R can store the standard deviation. Use the <code>sd</code> returned
+by <code><a href="fastperm_spa_linear.html">fastperm_spa_linear()</a></code> in this case.</p>
+<p>We compute the derivatives as the mean and variance of the
 treated sum when we weight each assignment by <code>exp(theta * T)</code>.
 We report both derivatives in the original score units.</p>
     </div>

@@ -2,16 +2,33 @@
 
 ## fastRI 0.1.1
 
+- For linear statistics we now preserve small differences between scores
+  with a large common offset within a stratum. Rounding the stratum
+  means could change the permutation mean, standard deviation and
+  saddlepoint p-value. We also compute the standard deviation before
+  restoring the original score units so that an intermediate sum of
+  squares need not fit in R’s numeric range.
+
+- When treatment varies in just one stratum with one treated unit or one
+  control,
+  [`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
+  now computes exact p-values for all three alternatives, including
+  ties. For a supplied interior threshold,
+  [`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md)
+  still computes an approximation.
+
 - Near the permutation mean,
   [`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md)
   and
   [`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
   now evaluate the linear saddlepoint approximation more accurately. In
   some cases fastRI 0.1.0 returned `NaN` or a value outside \[0, 1\].
+
 - Both functions now report an error if the Lugannani-Rice formula gives
   an invalid probability, including for the opposite tail of a two-sided
   test. With few distinct sums, the approximation can still differ
   substantially from the exact p-value.
+
 - We left the samplers and their defaults unchanged.
 
 ## fastRI 0.1.0

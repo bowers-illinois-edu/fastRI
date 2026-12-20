@@ -257,6 +257,32 @@ designs](https://github.com/bowers-illinois-edu/fastRI/blob/main/docs/public-ran
 supply `strata` to hold the observed treated count fixed within each
 block.
 
+## One treated unit or one control
+
+When treatment varies in just one stratum with one treated unit or one
+control,
+[`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
+computes exact p-values. We can ignore strata where everyone receives
+the same treatment because they add the same amount to every treated
+sum.
+
+Suppose we treat the person scoring 0. Two of the three possible scores
+are at least 0, so the upper-tail p-value is 2/3. If we leave that
+person as the only control, we subtract the control’s score from the
+total. The lower-tail p-value is then 2/3.
+
+``` r
+
+library(fastRI)
+y <- c(-1, 0, 1)
+z <- c(0, 1, 0)
+fastperm_spa_linear(y, z, rep(1, 3), "greater")$p.value
+fastperm_spa_linear(y, 1 - z, rep(1, 3), "less")$p.value
+```
+
+For a two-sided test we compare absolute distances from the permutation
+mean. We include ties in all three tests.
+
 ## Approximating tails
 
 ``` r
@@ -300,16 +326,20 @@ When R stores the [minimum and maximum as the same
 number](https://github.com/bowers-illinois-edu/fastRI/blob/main/docs/rounded-extremes.md),
 [`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
 can still identify an observed extreme from the treatment labels for a
-one-sided test. If an interior sum rounds to an extreme, fastRI reports
-a precision error.
+one-sided test. When we need an approximation but an interior sum rounds
+to an extreme, fastRI reports a precision error.
 [`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md)
 also reports a precision error when distinct extremes both round to the
 supplied threshold.
 
-For thresholds strictly between the smallest and largest sums, fastRI
-approximates each tail. Very near the mean fastRI uses a normal
-approximation. If the Lugannani-Rice calculation gives an invalid
-probability in either tail, fastRI reports an error.
+At interior thresholds
+[`saddlepoint_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/saddlepoint_tail.md)
+approximates each tail. For observed sums
+[`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
+uses that approximation outside the exact cases above. Very near the
+mean fastRI uses a normal approximation. If the Lugannani-Rice
+calculation gives an invalid probability in either tail, fastRI reports
+an error.
 
 With ten pairs scored 0 and 1 we can treat the person scoring 1 in eight
 pairs. The exact upper tail is (45 + 10 + 1)/1024 = 0.0546875. Both

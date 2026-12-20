@@ -39,9 +39,11 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="fastri-011">fastRI 0.1.1<a class="anchor" aria-label="anchor" href="#fastri-011"></a></h2>
-<ul><li>Near the permutation mean, <code><a href="../reference/saddlepoint_tail.html">saddlepoint_tail()</a></code> and <code><a href="../reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> now evaluate the linear saddlepoint approximation more accurately. In some cases fastRI 0.1.0 returned <code>NaN</code> or a value outside [0, 1].</li>
-<li>Both functions now report an error if the Lugannani-Rice formula gives an invalid probability, including for the opposite tail of a two-sided test. With few distinct sums, the approximation can still differ substantially from the exact p-value.</li>
-<li>We left the samplers and their defaults unchanged.</li>
+<ul><li><p>For linear statistics we now preserve small differences between scores with a large common offset within a stratum. Rounding the stratum means could change the permutation mean, standard deviation and saddlepoint p-value. We also compute the standard deviation before restoring the original score units so that an intermediate sum of squares need not fit in R’s numeric range.</p></li>
+<li><p>When treatment varies in just one stratum with one treated unit or one control, <code><a href="../reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> now computes exact p-values for all three alternatives, including ties. For a supplied interior threshold, <code><a href="../reference/saddlepoint_tail.html">saddlepoint_tail()</a></code> still computes an approximation.</p></li>
+<li><p>Near the permutation mean, <code><a href="../reference/saddlepoint_tail.html">saddlepoint_tail()</a></code> and <code><a href="../reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> now evaluate the linear saddlepoint approximation more accurately. In some cases fastRI 0.1.0 returned <code>NaN</code> or a value outside [0, 1].</p></li>
+<li><p>Both functions now report an error if the Lugannani-Rice formula gives an invalid probability, including for the opposite tail of a two-sided test. With few distinct sums, the approximation can still differ substantially from the exact p-value.</p></li>
+<li><p>We left the samplers and their defaults unchanged.</p></li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="fastri-010">fastRI 0.1.0<a class="anchor" aria-label="anchor" href="#fastri-010"></a></h2>

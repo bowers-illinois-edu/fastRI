@@ -19,7 +19,7 @@ Tail probabilities of a test statistic under the within-stratum
 permutation null.
 
 - [`fastperm_spa_linear()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_linear.md)
-  : Saddlepoint permutation p-value for a linear statistic
+  : Permutation p-value for an observed treated sum
 - [`fastperm_spa_quadratic()`](https://bowers-illinois-edu.github.io/fastRI/reference/fastperm_spa_quadratic.md)
   : Saddlepoint tail probability of a quadratic form under the
   permutation null
