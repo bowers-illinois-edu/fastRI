@@ -11,21 +11,45 @@
 ## unique for t strictly inside the support. At an extreme no finite
 ## solution exists, so saddlepoint_tail() handles both endpoints first.
 .solve_saddle <- function(cg, t) {
-  mu0 <- cg$mean; d1 <- cg$d1
-  if (abs(t - mu0) < 1e-9) return(0)
-  if (t > mu0) {
-    lo <- 0; hi <- 1
-    while (d1(hi) < t && hi < 1e6) hi <- hi * 2
-    if (d1(hi) < t) return(hi)
-  } else {
-    hi <- 0; lo <- -1
-    while (d1(lo) > t && lo > -1e6) lo <- lo * 2
-    if (d1(lo) > t) return(lo)
+  mu0 <- cg$mean
+  if (abs(t - mu0) < 1e-9) { return(0) }
+
+  # The mean increases with the tilt. Widely different score gaps
+  # can require very large tilts in either direction. Only start
+  # interpolation once the two ends enclose the target mean.
+  d1 <- cg$d1
+  gap <- function(theta) {
+    value <- d1(theta) - t
+    if (!is.finite(value)) {
+      stop("Nonfinite mean in the saddlepoint search.", call. = FALSE)
+    }
+    value
+  }
+  # The log tail uses the difference between the log weight and
+  # the log moment generating function. Allow 1e-6 for rounding
+  # in the centered log weight, one tenth of the relative tolerance
+  # in the mixed-scale tests. This estimates only one source of error.
+  check_precision <- function(theta) {
+    if (abs(theta * (t - mu0)) * .Machine$double.eps > 1e-6) {
+      stop("Insufficient precision to locate the saddlepoint.", call. = FALSE)
+    }
+  }
+  direction <- sign(t - mu0)
+  edge <- direction
+  at_edge <- gap(edge)
+  while (direction * at_edge < 0) {
+    check_precision(edge)
+    edge <- 2 * edge
+    at_edge <- gap(edge)
   }
   # Just beyond the central calculation, small errors in the root
   # are amplified by the two reciprocals in the tail correction.
   tol <- if (isTRUE(cg$centered_units)) { 1e-13 } else { 1e-10 }
-  stats::uniroot(function(th) { d1(th) - t }, c(lo, hi), tol = tol)$root
+  root <- stats::uniroot(gap, c(0, edge), tol = tol, check.conv = TRUE)$root
+  # The final doubling may overshoot a usable root. Conversely, the
+  # mean may round to the target before the tail can be resolved.
+  check_precision(root)
+  root
 }
 
 ## log P(T >= t) for t >= mu (the small upper tail), Lugannani-Rice in Mills-ratio
@@ -63,8 +87,9 @@
 #' Outside the range the probability is zero or one. For thresholds
 #' strictly inside the range, fastRI uses the Lugannani-Rice saddlepoint
 #' approximation with a normal approximation very near the mean.
-#' If the Lugannani-Rice calculation gives an invalid probability,
-#' fastRI reports an error. For very small probabilities use
+#' If fastRI cannot locate the saddlepoint or the Lugannani-Rice
+#' calculation gives an invalid probability, fastRI reports an error.
+#' For very small probabilities use
 #' `log.p = TRUE`.
 #'
 #' If distinct extremes both round to `t`, fastRI reports a precision
@@ -121,17 +146,18 @@ saddlepoint_tail <- function(cgf, t, lower.tail = FALSE, log.p = FALSE) {
       cg <- cg$scaled
       cg$centered_units <- TRUE
     }
-    if (lower.tail) {
-      if (t <= cg$mean) {
-        lp <- .lr_lower_log(cg, t)
-      } else {
-        lp <- log1p(-exp(.lr_upper_log(cg, t)))
-      }
-    } else if (t >= cg$mean) {
-      lp <- .lr_upper_log(cg, t)
-    } else {
-      lp <- log1p(-exp(.lr_lower_log(cg, t)))
-    }
+    lp <- .interior_log_tail(cg, t, lower.tail)
   }
   if (log.p) { lp } else { exp(lp) }
+}
+
+# In either coordinate system compute the small tail directly.
+# The requested tail can be its complement.
+.interior_log_tail <- function(cg, t, lower) {
+  if (lower) {
+    if (t <= cg$mean) { return(.lr_lower_log(cg, t)) }
+    return(log1p(-exp(.lr_upper_log(cg, t))))
+  }
+  if (t >= cg$mean) { return(.lr_upper_log(cg, t)) }
+  log1p(-exp(.lr_lower_log(cg, t)))
 }

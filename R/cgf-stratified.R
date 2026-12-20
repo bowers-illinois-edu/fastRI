@@ -194,31 +194,41 @@ fastperm_linear_cgf <- function(score, treatment, strata) {
   list(cgf = cg, choice = choice)
 }
 
+# Resolve the registered symbol in this R session. A saved fit
+# must not depend on the address in the session that created it.
+.joint_tilt <- function(theta, x, groups, counts) {
+  .Call(C_joint_tilt, as.double(theta), x, groups, counts)
+}
+
+# Fixed blocks contribute zero after centering. For each nonzero
+# argument, compute the log moment generating function, mean and
+# variance together. At zero use the exact design variance.
 .scaled_linear_cgf <- function(x, idx, mb, nb) {
-  # Fixed strata contribute zero after centering. Keep only the
-  # varying strata for the repeated evaluations during inversion.
   active <- which(mb > 0 & mb < nb)
-  log_count <- lchoose(nb, mb)
+  groups <- idx[active]
+  counts <- as.integer(mb[active])
   variance <- sum(vapply(active, function(b) {
     w <- mb[b] * (nb[b] - mb[b]) / (nb[b] * (nb[b] - 1))
     w * sum(x[idx[[b]]]^2)
   }, numeric(1)))
-  cgf <- function(theta) {
-    if (theta == 0) { return(0) }
-    terms <- vapply(active, function(b) {
-      .log_esym(theta * x[idx[[b]]], mb[b]) - log_count[b]
-    }, numeric(1))
-    sum(terms)
+  # Only the last tilt belongs to this fit. Match it exactly because
+  # the solver can visit very close arguments near the root.
+  last <- NULL
+  value <- NULL
+  evaluate <- function(theta) {
+    if (theta == 0) {
+      return(c(0, 0, variance))
+    }
+    if (is.null(last) || theta != last) {
+      value <<- .joint_tilt(theta, x, groups, counts)
+      last <<- theta
+    }
+    value
   }
-  d1 <- function(theta) {
-    if (theta == 0) { return(0) }
-    .tilted_moments(x, idx, mb, nb, theta)[1]
-  }
-  d2 <- function(theta) {
-    if (theta == 0) { return(variance) }
-    .tilted_moments(x, idx, mb, nb, theta)[2]
-  }
-  list(cgf = cgf, d1 = d1, d2 = d2, mean = 0, variance = variance)
+  list(cgf = function(theta) { evaluate(theta)[1] },
+       d1 = function(theta) { evaluate(theta)[2] },
+       d2 = function(theta) { evaluate(theta)[3] },
+       mean = 0, variance = variance)
 }
 
 #' @export
