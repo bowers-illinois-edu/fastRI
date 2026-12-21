@@ -28,6 +28,18 @@ for (layout in names(layouts)) {
     print(data.frame(layout, lower, designs = length(reference),
                      assignments = length(actual), max_error = worst))
     stopifnot(worst < 1e-12)
+
+    # Count the qualifying assignments before taking logs. This also
+    # tests the strict complement used for probabilities close to one.
+    for (budget in c(0, 2^21)) {
+      lp <- apply(assignments, 1, function(z) {
+        exact_linear_tail(score, z, block, lower.tail = lower, log.p = TRUE,
+                          max_array_bytes = budget)
+      })
+      max_log_error <- max(abs(lp - log(expected)))
+      print(data.frame(layout, lower, budget, max_log_error))
+      stopifnot(all(is.finite(lp)), all(lp <= 0), max_log_error < 1e-12)
+    }
   }
 }
 

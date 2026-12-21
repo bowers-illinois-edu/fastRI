@@ -15,6 +15,9 @@ reference:
   - cluster_randomization_batches
   - exact_rank_sums
   - sample_rank_sums
+- title: Exact p-values
+  contents:
+  - exact_linear_tail
 - title: Saddlepoint p-values
   desc: Tail probabilities of a test statistic under the within-stratum permutation null.
   contents:

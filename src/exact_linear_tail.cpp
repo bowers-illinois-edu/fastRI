@@ -70,24 +70,26 @@ struct ScoreSums {
 // Given the earlier choices, the remaining treated units are a uniform
 // subset. The hypergeometric probability counts all choices among tied
 // units, even when the total number of assignments overflows a double.
-Probability weight(int take, int tied, int other, int needed) {
+Probability weight(int take, int tied, int other, int needed, bool log_p) {
   if (tied == 1) {
     const int total = other + 1;
     const int favorable = take == 1 ? needed : total - needed;
-    return static_cast<Probability>(favorable) / total;
+    const Probability p = static_cast<Probability>(favorable) / total;
+    return log_p ? std::log(p) : p;
   }
-  return Rf_dhyper(take, tied, other, needed, 0);
+  return Rf_dhyper(take, tied, other, needed, log_p);
 }
 
-template<class Table>
+template<class Table, bool log_p>
 double count_tail(const std::vector<double>& sorted, const int* widths,
                   const int* counts, int blocks, double observed, int limit,
                   double future_min, double future_max, const Layout& layout) {
   double past_min = 0, past_max = 0;
   ScoreSums sums;
   Table current(layout), next(layout);
-  current.retain(0, 0, 1, limit);
-  Probability accepted = 0;
+  current.retain(0, 0, log_p ? 0 : 1, limit, log_p);
+  Probability accepted = log_p ? -vacant : 0;
+  Probability rejected = -vacant;
   unsigned work = 0;
   int start = 0;
   for (int b = 0; b < blocks && !current.empty(); ++b) {
@@ -128,13 +130,23 @@ double count_tail(const std::vector<double>& sorted, const int* widths,
           const double total = partial + take * x[first];
           // Both comparisons use attainable sums. Distinct differences
           // from a common maximum can round to the same number.
-          if (total + sums.sum(end, left) + future_max < observed) {
+          const bool miss = total + sums.sum(end, left) + future_max < observed;
+          if (miss && !log_p) {
             continue;
           }
-          const Probability mass = prior *
-            (least == most ? 1 : weight(take, tied, other, needed));
-          if (total + sums.sum(size - left, left) + future_min >= observed) {
-            accepted += mass;
+          Probability mass = prior;
+          if (least != most) {
+            const Probability w = weight(take, tied, other, needed, log_p);
+            if (!std::isfinite(w)) {
+              throw Failure::numerical;
+            }
+            mass = log_p ? prior + w : prior * w;
+          }
+          if (miss) {
+            // Strictly below the observation. Ties enter accepted only.
+            rejected = add_mass(rejected, mass, true);
+          } else if (total + sums.sum(size - left, left) + future_min >= observed) {
+            accepted = add_mass(accepted, mass, log_p);
           } else {
             // Once the stratum is complete the next one starts at zero.
             const int used = other == 0 ? 0 : m - left;
@@ -142,9 +154,9 @@ double count_tail(const std::vector<double>& sorted, const int* widths,
               // At a block boundary used resets to zero, but the best
               // sum still includes all m choices in this block.
               const double best = past_max + sums.sum(0, m - left);
-              next.retain(used, best - total, mass, limit);
+              next.retain(used, best - total, mass, limit, log_p);
             } else {
-              next.retain(used, total, mass, limit);
+              next.retain(used, total, mass, limit, log_p);
             }
           }
         }
@@ -155,12 +167,24 @@ double count_tail(const std::vector<double>& sorted, const int* widths,
     past_min += sums.sum(size - m, m);
     past_max += sums.sum(0, m);
   }
-  return static_cast<double>(std::min(accepted, 1.0L));
+  if (!std::isfinite(accepted)) {
+    throw Failure::numerical;
+  }
+  if (!log_p) {
+    return static_cast<double>(std::min(accepted, 1.0L));
+  }
+  // The all-qualifying case returned before building the tables.
+  // Use the smaller mass to avoid cancellation when P is nearly one.
+  if (!std::isfinite(rejected) || std::min(accepted, rejected) >= 0) {
+    throw Failure::numerical;
+  }
+  return static_cast<double>(accepted <= rejected ? accepted :
+                             std::log1p(-std::exp(rejected)));
 }
 
 double upper_tail(const double* scores, int n, const int* widths,
                   const int* counts, int blocks, double observed, int limit,
-                  int budget, int& bytes) {
+                  int budget, int& bytes, bool log_p) {
   Layout layout;
   std::vector<double> sorted(scores, scores + n);
   double future_min = 0;
@@ -183,22 +207,33 @@ double upper_tail(const double* scores, int n, const int* widths,
     }
   }
   if (future_min >= observed) {
-    return 1;
+    return log_p ? 0 : 1;
   }
 
   bytes = layout.fit(budget, future_max - observed);
-  if (bytes > 0) {
-    return count_tail<ArrayTable>(sorted, widths, counts, blocks, observed,
-                                  limit, future_min, future_max, layout);
+  const auto evaluate = [&](auto scale) {
+    constexpr bool logs = decltype(scale)::value;
+    if (bytes > 0) {
+      return count_tail<ArrayTable, logs>(sorted, widths, counts, blocks, observed,
+                                          limit, future_min, future_max, layout);
+    }
+    return count_tail<MapTable, logs>(sorted, widths, counts, blocks, observed,
+                                      limit, future_min, future_max, layout);
+  };
+  if (log_p) {
+    return evaluate(std::true_type{});
   }
-  return count_tail<MapTable>(sorted, widths, counts, blocks, observed,
-                              limit, future_min, future_max, layout);
+  // Keep ordinary arithmetic for common tails. Below this threshold
+  // repeat in logs before rounding once, leaving ample headroom for
+  // loss of small component masses even before the sum is subnormal.
+  const double p = evaluate(std::false_type{});
+  return p < 1e-250 ? std::exp(evaluate(std::true_type{})) : p;
 }
 
 }  // namespace
 
 SEXP exact_linear_tail(SEXP score, SEXP widths, SEXP counts, SEXP observed,
-                       SEXP max_states, SEXP max_bytes, SEXP diagnostics) {
+                       SEXP max_states, SEXP max_bytes, SEXP diagnostics, SEXP log_p) {
   if (TYPEOF(score) != REALSXP || XLENGTH(score) > INT_MAX ||
       TYPEOF(widths) != INTSXP || TYPEOF(counts) != INTSXP ||
       XLENGTH(widths) != XLENGTH(counts) || XLENGTH(widths) > XLENGTH(score)) {
@@ -237,7 +272,7 @@ SEXP exact_linear_tail(SEXP score, SEXP widths, SEXP counts, SEXP observed,
   int bytes = -1;  // No table needed if all assignments qualify.
   try {
     const double p = upper_tail(x, n, sizes, treated, blocks, target,
-                                limit, budget, bytes);
+                                limit, budget, bytes, Rf_asLogical(log_p) == TRUE);
     if (Rf_asLogical(diagnostics) != TRUE) {
       return Rf_ScalarReal(p);
     }
@@ -250,6 +285,9 @@ SEXP exact_linear_tail(SEXP score, SEXP widths, SEXP counts, SEXP observed,
     failure = reason;
   } catch (...) {
     failure = Failure::allocation;
+  }
+  if (failure == Failure::numerical) {
+    Rf_error("Could not resolve the exact tail probability");
   }
   if (failure == Failure::bounds) {
     Rf_error("A retained sum fell outside the exact tail array");
