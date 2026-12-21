@@ -13,6 +13,11 @@
 - [`sample_rank_sums()`](https://bowers-illinois-edu.github.io/fastRI/reference/sample_rank_sums.md)
   : Sample treated rank sums under complete or blocked randomization
 
+## Exact p-values
+
+- [`exact_linear_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_linear_tail.md)
+  : Exact one-sided randomization test for a treated sum
+
 ## Saddlepoint p-values
 
 Tail probabilities of a test statistic under the within-stratum

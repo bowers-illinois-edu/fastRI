@@ -10,7 +10,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/bowers-illinois-edu/fastRI/blob/v0.1.2/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/bowers-illinois-edu/fastRI/blob/main/DESCRIPTION)
 
 Bowers J (2026). *fastRI: Fast Randomization Inference*. R package
 version 0.1.2, <https://bowers-illinois-edu.github.io/fastRI/>.
