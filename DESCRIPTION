@@ -1,6 +1,6 @@
 Package: fastRI
 Title: Fast Randomization Inference
-Version: 0.1.2
+Version: 0.2.0
 Authors@R: c(
     person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre")),
     person("Daniel", "Steinberg", role = c("ctb", "cph"),
@@ -10,10 +10,10 @@ Description: Draws binary treatment assignments for individuals or whole
     assignments in batches for user-defined statistics. Computes several
     treated sums of whole-number scores on the same draws in C++ without
     storing the assignment matrix. Enumerates their joint distribution
-    under complete randomization. Computes exact permutation p-values
-    for treated sums when treatment varies in only one stratum with
-    one treated unit or one control. Computes approximate permutation
-    p-values for linear and quadratic statistics under the sharp null
+    under complete randomization. Computes exact one-sided permutation
+    p-values and log probabilities for treated sums of fixed whole-number
+    scores under complete or blocked randomization. Computes approximate
+    permutation p-values for linear and quadratic statistics under the sharp null
     of no treatment effects using saddlepoint or Gaussian approximations.
 License: MIT + file LICENSE
 Encoding: UTF-8

@@ -1,3 +1,20 @@
+# fastRI 0.2.0
+
+* `exact_linear_tail()` computes a one-sided p-value for the treated
+  sum of fixed whole-number scores under complete or blocked
+  randomization. It keeps the observed treated count in every block.
+  Both tails include ties. The default is the upper tail. Use
+  `lower.tail = TRUE` for the lower tail.
+* Use `log.p = TRUE` to compute natural log probabilities directly.
+  For extremely small tails, rounding can differ across platforms.
+  If the ordinary probability rounds to zero, the function warns
+  and returns zero.
+* `max_states` limits the number of unresolved states in each table.
+  Exceeding it stops the calculation. `max_array_bytes` controls
+  storage for the two arrays. Sparse maps use separate memory.
+* The new function draws no random numbers. Existing saddlepoint
+  functions, samplers and their defaults are unchanged.
+
 # fastRI 0.1.2
 
 If you used `fastperm_spa_linear()` or `saddlepoint_tail()` in an
