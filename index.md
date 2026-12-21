@@ -8,7 +8,7 @@ and quadratic statistics.
 
 ## Installation
 
-Version 0.1.2 requires R 4.1 or later and a C++ compiler to build from
+Version 0.2.0 requires R 4.1 or later and a C++ compiler to build from
 source. From a local checkout we can install with
 
 ``` sh
@@ -19,7 +19,7 @@ To install the tagged version from GitHub with the vignettes, run
 
 ``` r
 
-remotes::install_github("bowers-illinois-edu/fastRI@v0.1.2",
+remotes::install_github("bowers-illinois-edu/fastRI@v0.2.0",
                         build_vignettes = TRUE)
 ```
 
@@ -37,7 +37,6 @@ Under complete randomization we can also enumerate all subsets of the
 specified size with
 [`exact_rank_sums()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_rank_sums.md).
 
-In the development version,
 [`exact_linear_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_linear_tail.md)
 computes an inclusive one-sided p-value for a single fixed whole-number
 score per unit under complete or blocked randomization. It conditions on
@@ -45,12 +44,24 @@ the treated count in each block. Use `log.p = TRUE` for very small
 probabilities. The function stops if the unresolved sums exceed its
 state limit.
 
-For example, treat one person in each of 1,075 independent pairs scored
-0 and 1. If every higher scorer receives treatment, the upper tail is
-$`2^{-1075}`$, halfway between zero and the smallest positive double.
-Depending on the platform, the ordinary result can be zero with a
-warning or the smallest positive double without a warning. Request the
-log probability directly to recover `-1075 * log(2)`.
+In ten pairs with scores 0 and 1, suppose eight higher scorers receive
+treatment. Of 1,024 assignments, 45 tie the observed sum and 11 exceed
+it.
+
+``` r
+
+score <- rep(1:0, 10)
+treated <- c(rep(1:0, 8), rep(0:1, 2))
+pair <- rep(1:10, each = 2)
+fastRI::exact_linear_tail(score, treated, pair)  # 56/1024 = 0.0546875
+```
+
+For a much smaller tail, treat one person in each of 1,075 independent
+pairs scored 0 and 1. If every higher scorer receives treatment, the
+upper tail is $`2^{-1075}`$, halfway between zero and the smallest
+positive double. Depending on the platform, the ordinary result can be
+zero with a warning or the smallest positive double without a warning.
+Request the log probability directly to recover `-1075 * log(2)`.
 
 When sampling, the calling package chooses the weights, score
 transformations, treatment of ties and combination of tests. In the

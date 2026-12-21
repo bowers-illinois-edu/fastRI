@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,6 +37,15 @@
       <small>Source: <a href="https://github.com/bowers-illinois-edu/fastRI/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="fastri-020">fastRI 0.2.0<a class="anchor" aria-label="anchor" href="#fastri-020"></a></h2>
+<ul><li>
+<code><a href="../reference/exact_linear_tail.html">exact_linear_tail()</a></code> computes a one-sided p-value for the treated sum of fixed whole-number scores under complete or blocked randomization. It keeps the observed treated count in every block. Both tails include ties. The default is the upper tail. Use <code>lower.tail = TRUE</code> for the lower tail.</li>
+<li>Use <code>log.p = TRUE</code> to compute natural log probabilities directly. For extremely small tails, rounding can differ across platforms. If the ordinary probability rounds to zero, the function warns and returns zero.</li>
+<li>
+<code>max_states</code> limits the number of unresolved states in each table. Exceeding it stops the calculation. <code>max_array_bytes</code> controls storage for the two arrays. Sparse maps use separate memory.</li>
+<li>The new function draws no random numbers. Existing saddlepoint functions, samplers and their defaults are unchanged.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.2" id="fastri-012">fastRI 0.1.2<a class="anchor" aria-label="anchor" href="#fastri-012"></a></h2>
 <p>If you used <code><a href="../reference/fastperm_spa_linear.html">fastperm_spa_linear()</a></code> or <code><a href="../reference/saddlepoint_tail.html">saddlepoint_tail()</a></code> in an earlier version, consider repeating the calculation, especially when score differences vary widely across strata, scores are tied, or a large contribution is fixed across assignments.</p>
