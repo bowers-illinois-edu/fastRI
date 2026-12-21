@@ -33,6 +33,19 @@ For whole-number scores we can compute treated sums directly in C++
 with `sample_rank_sums()`. Under complete randomization we can also
 enumerate all subsets of the specified size with `exact_rank_sums()`.
 
+In the development version, `exact_linear_tail()` computes an inclusive
+one-sided p-value for a single fixed whole-number score per unit under
+complete or blocked randomization. It conditions on the treated count
+in each block. Use `log.p = TRUE` for very small probabilities. The
+function stops if the unresolved sums exceed its state limit.
+
+For example, treat one person in each of 1,075 independent pairs
+scored 0 and 1. If every higher scorer receives treatment, the upper
+tail is $2^{-1075}$, halfway between zero and the smallest positive
+double. Depending on the platform, the ordinary result can be zero
+with a warning or the smallest positive double without a warning.
+Request the log probability directly to recover `-1075 * log(2)`.
+
 When sampling, the calling package chooses the
 weights, score transformations, treatment of ties and combination
 of tests. In the upper-tail examples below we count equality and
