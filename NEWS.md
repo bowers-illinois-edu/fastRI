@@ -1,3 +1,19 @@
+# fastRI 0.2.1
+
+* If you used complex numbers as block labels in `strata`, we recommend
+  repeating your analysis with 0.2.1. In 0.2.0, fastRI could pool two
+  blocks when R converted their distinct labels to the same text.
+  fastRI now compares both the real and imaginary parts of each label.
+* When fastRI pooled blocks, it could draw the wrong number of treated
+  individuals or clusters within a block. It could also return incorrect
+  p-values. For example, suppose we treat one person in each of two
+  pairs. Both people in the first pair score 1. Both in the second
+  score 0. The treated sum is 1 for all four possible assignments, so
+  each one-sided p-value is 1. When fastRI pooled the pairs, it also
+  counted two assignments with both treated people in the same pair.
+  The two extra sums were 0 and 2, so `exact_linear_tail()` returned
+  5/6 for each tail.
+
 # fastRI 0.2.0
 
 * `exact_linear_tail()` computes a one-sided p-value for the treated
@@ -24,8 +40,8 @@ or a large contribution is fixed across assignments.
 
 * The saddlepoint search could stop too early and change a test
   decision. Consider 12 pairs with one treated person per pair.
-  Eight pairs have scores −1 and 1, and four have scores −10⁻⁸ and
-  10⁻⁸. The higher scorer receives treatment in all eight large pairs
+  Eight pairs have scores -1 and 1, and four have scores -1e-8 and
+  1e-8. The higher scorer receives treatment in all eight large pairs
   and three small pairs. The approximate upper-tail p-value changed
   from 0.07275 in 0.1.1 to 0.000953 in 0.1.2. Exactly five of the
   4,096 assignments reach or exceed the observed sum, giving an
