@@ -103,6 +103,17 @@ assignment_blocks <- function(treatment, strata) {
   if (is.double(strata)) {
     strata <- unclass(strata)
     strata <- match(strata, sort(unique(strata)))
+  } else if (is.complex(strata)) {
+    # Keep factor()'s order for seeded draws, but match both stored
+    # components before conversion to text can merge blocks.
+    labels <- unique(strata)
+    ids <- unclass(strata)
+    strata <- match(ids, unclass(labels)[order(labels)])
+    # A custom unique() can combine distinct IDs. An unmatched ID
+    # would cause split() to omit that unit from the experiment.
+    if (anyNA(strata)) {
+      strata <- match(ids, sort(unique(ids)))
+    }
   }
   split(seq_along(treatment), strata, drop = TRUE)
 }
