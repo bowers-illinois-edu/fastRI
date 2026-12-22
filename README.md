@@ -8,7 +8,7 @@ p-values for linear and quadratic statistics.
 
 ## Installation
 
-Version 0.2.0 requires R 4.1 or later and a C++ compiler to build
+Version 0.2.1 requires R 4.1 or later and a C++ compiler to build
 from source. From a local checkout we can install with
 
 ```sh
@@ -18,7 +18,7 @@ R CMD INSTALL .
 To install the tagged version from GitHub with the vignettes, run
 
 ```r
-remotes::install_github("bowers-illinois-edu/fastRI@v0.2.0",
+remotes::install_github("bowers-illinois-edu/fastRI@v0.2.1",
                         build_vignettes = TRUE)
 ```
 
