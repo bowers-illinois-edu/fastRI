@@ -40,7 +40,8 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="fastri-development-version">fastRI (development version)<a class="anchor" aria-label="anchor" href="#fastri-development-version"></a></h2>
-<ul><li>
+<ul><li>If you used a factor with an explicit <code>NA</code> level in <code>strata</code>, for example one created with <code><a href="https://rdrr.io/r/base/factor.html" class="external-link">addNA()</a></code>, we recommend rerunning the analysis. Earlier versions could omit that block, draw assignments that violated the block restrictions or return incorrect p-values. fastRI now keeps the block. A missing factor code still causes an error.</li>
+<li>
 <code><a href="../reference/exact_assignment_batches.html">exact_assignment_batches()</a></code> lists every assignment once under complete or blocked randomization of individuals or whole clusters. Each column gives one assignment, including the observed assignment once in the full sequence. Name all arguments after <code>treatment</code>.</li>
 <li>The new vignette “Choosing a batch size for exact randomization tests” illustrates how to limit matrix size and combine results when the last batch is short.</li>
 </ul></div>

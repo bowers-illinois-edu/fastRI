@@ -2,6 +2,13 @@
 
 ## fastRI (development version)
 
+- If you used a factor with an explicit `NA` level in `strata`, for
+  example one created with
+  [`addNA()`](https://rdrr.io/r/base/factor.html), we recommend
+  rerunning the analysis. Earlier versions could omit that block, draw
+  assignments that violated the block restrictions or return incorrect
+  p-values. fastRI now keeps the block. A missing factor code still
+  causes an error.
 - [`exact_assignment_batches()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_assignment_batches.md)
   lists every assignment once under complete or blocked randomization of
   individuals or whole clusters. Each column gives one assignment,
