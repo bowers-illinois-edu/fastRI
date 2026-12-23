@@ -1,12 +1,12 @@
 Package: fastRI
 Title: Fast Randomization Inference
-Version: 0.2.1
+Version: 0.2.2
 Authors@R: c(
     person("Jake", "Bowers", email = "jake@jakebowers.org", role = c("aut", "cre")),
     person("Daniel", "Steinberg", role = c("ctb", "cph"),
            comment = "Author of the included revdoor.hpp library"))
-Description: Draws binary treatment assignments for individuals or whole
-    clusters under complete or blocked randomization. Replays supplied
+Description: Draws or enumerates binary treatment assignments for individuals
+    or whole clusters under complete or blocked randomization. Replays supplied
     assignments in batches for user-defined statistics. Computes several
     treated sums of whole-number scores on the same draws in C++ without
     storing the assignment matrix. Enumerates their joint distribution
@@ -32,4 +32,4 @@ Config/testthat/edition: 3
 VignetteBuilder: knitr
 URL: https://bowers-illinois-edu.github.io/fastRI/, https://github.com/bowers-illinois-edu/fastRI
 BugReports: https://github.com/bowers-illinois-edu/fastRI/issues
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2
