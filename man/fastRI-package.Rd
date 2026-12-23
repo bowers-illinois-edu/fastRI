@@ -6,11 +6,14 @@
 \alias{fastRI-package}
 \title{fastRI: Fast Randomization Inference}
 \description{
-Draw or replay treatment assignments in batches under complete or
-blocked randomization. Use \code{\link[=cluster_randomization_batches]{cluster_randomization_batches()}} for
-whole clusters. Use \code{\link[=sample_rank_sums]{sample_rank_sums()}} to compute several
-treated sums on each draw or \code{\link[=exact_rank_sums]{exact_rank_sums()}} to enumerate all
-assignments under complete randomization. For linear and quadratic
+Use \code{\link[=exact_assignment_batches]{exact_assignment_batches()}} to list every possible assignment
+under complete or blocked randomization of individuals or whole
+clusters. For random draws use \code{\link[=complete_randomization_batches]{complete_randomization_batches()}},
+\code{\link[=blocked_randomization_batches]{blocked_randomization_batches()}} or \code{\link[=cluster_randomization_batches]{cluster_randomization_batches()}}.
+Use \code{\link[=assignment_batches]{assignment_batches()}} to replay supplied assignments.
+Use \code{\link[=sample_rank_sums]{sample_rank_sums()}} to compute several treated sums on each draw.
+Under complete randomization, \code{\link[=exact_rank_sums]{exact_rank_sums()}} returns treated
+sums for every assignment. For linear and quadratic
 statistics, \code{\link[=fastperm_spa_linear]{fastperm_spa_linear()}} and \code{\link[=fastperm_spa_quadratic]{fastperm_spa_quadratic()}}
 approximate permutation p-values without drawing assignments.
 }

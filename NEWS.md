@@ -1,3 +1,13 @@
+# fastRI (development version)
+
+* `exact_assignment_batches()` lists every assignment once under
+  complete or blocked randomization of individuals or whole clusters.
+  Each column gives one assignment, including the observed assignment
+  once in the full sequence. Name all arguments after `treatment`.
+* The new vignette "Choosing a batch size for exact randomization tests"
+  illustrates how to limit matrix size and combine results when the
+  last batch is short.
+
 # fastRI 0.2.1
 
 * If you used complex numbers as block labels in `strata`, we recommend

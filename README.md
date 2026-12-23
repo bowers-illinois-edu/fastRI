@@ -1,18 +1,19 @@
 # fastRI
 
-fastRI draws binary treatment assignments under complete, blocked
+fastRI draws or lists binary treatment assignments under complete, blocked
 and cluster randomization. Researchers can evaluate their own
-statistics on the draws. Package authors can also use fastRI to
+statistics on the assignments. Package authors can also use fastRI to
 compute several treated sums on the same assignments or approximate
 p-values for linear and quadratic statistics.
 
 ## Installation
 
-Version 0.2.1 requires R 4.1 or later and a C++ compiler to build
-from source. From a local checkout we can install with
+Building fastRI from source requires R 4.1 or later and a C++ compiler.
+From the package directory, we can install the development version and
+its vignettes with
 
-```sh
-R CMD INSTALL .
+```r
+remotes::install_local(".", build_vignettes = TRUE)
 ```
 
 To install the tagged version from GitHub with the vignettes, run
@@ -25,13 +26,23 @@ remotes::install_github("bowers-illinois-edu/fastRI@v0.2.1",
 We renamed the package from `fastperm` to `fastRI`. Existing functions
 keep their original names, including `fastRI::fastperm_spa_linear()`.
 
+The development version adds `exact_assignment_batches()`. To try it
+before the next release, install from a checkout containing this
+function. The v0.2.1 tag does not include it.
+
 ## Choosing a method
 
 For a statistic such as a difference of variances, we can draw
 assignments in batches and compute the statistic on each column.
+For a small experiment, `exact_assignment_batches()` lists every
+assignment once, including the observed one. Each call to the returned
+function supplies up to 1,024 columns by default. We pool results
+across batches, including a short final batch. For an example with
+schools of different sizes, see
+`vignette("exact-assignment-batches", package = "fastRI")`.
 For whole-number scores we can compute treated sums directly in C++
 with `sample_rank_sums()`. Under complete randomization we can also
-enumerate all subsets of the specified size with `exact_rank_sums()`.
+compute the treated sums for every assignment with `exact_rank_sums()`.
 
 `exact_linear_tail()` computes an inclusive one-sided p-value for a
 single fixed whole-number score per unit under
@@ -115,6 +126,7 @@ We credit the people behind the algorithms, code and comparisons in
 
 | Function | What it does |
 |---|---|
+| `exact_assignment_batches()` | List every assignment once for individuals or whole clusters, with or without blocks |
 | `exact_rank_sums()` | Return treated sums for every assignment under complete randomization |
 | `sample_rank_sums()` | Compute several treated sums on the same random draws in C++ |
 | `complete_randomization_batches()` | Draw a uniform subset of a fixed size for each assignment |
