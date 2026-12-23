@@ -1,22 +1,31 @@
 # Changelog
 
-## fastRI (development version)
+## fastRI 0.2.2
 
 - If you used a factor with an explicit `NA` level in `strata`, for
   example one created with
   [`addNA()`](https://rdrr.io/r/base/factor.html), we recommend
-  rerunning the analysis. Earlier versions could omit that block, draw
-  assignments that violated the block restrictions or return incorrect
-  p-values. fastRI now keeps the block. A missing factor code still
-  causes an error.
-- [`exact_assignment_batches()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_assignment_batches.md)
-  lists every assignment once under complete or blocked randomization of
-  individuals or whole clusters. Each column gives one assignment,
-  including the observed assignment once in the full sequence. Name all
-  arguments after `treatment`.
-- The new vignette “Choosing a batch size for exact randomization tests”
-  illustrates how to limit matrix size and combine results when the last
-  batch is short.
+  rerunning the analysis with 0.2.2. Earlier versions could omit that
+  block, draw assignments that violated the block restrictions or return
+  incorrect p-values. fastRI now keeps the block. A missing factor code
+  still causes an error.
+- For example, we flip a fair coin independently in each of three pairs
+  to choose one person for treatment. Each pair has scores 0 and 1. We
+  observe a treated sum of 2. The eight possible sums are 0, 1, 1, 1, 2,
+  2, 2 and 3, so the upper-tail p-value is 4/8. When we used an explicit
+  `NA` level for the third pair and treated the person who scored 0 in
+  that pair,
+  [`exact_linear_tail()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_linear_tail.md)
+  in 0.2.1 omitted that pair and returned 1/4.
+- With
+  [`exact_assignment_batches()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_assignment_batches.md)
+  we can now evaluate our own statistic on every assignment under
+  complete or blocked randomization of individuals or whole clusters.
+  Each column gives one assignment. The observed assignment occurs
+  exactly once. We must name all arguments after `treatment`.
+- In the new vignette “Choosing a batch size for exact randomization
+  tests” we show how to limit matrix size and combine results when the
+  last batch is short.
 
 ## fastRI 0.2.1
 

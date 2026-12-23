@@ -60,15 +60,14 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>Building fastRI from source requires R 4.1 or later and a C++ compiler. From the package directory, we can install the development version and its vignettes with</p>
+<p>Building fastRI from source requires R 4.1 or later and a C++ compiler. From the package directory, we can install fastRI and its vignettes with</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_local</span><span class="op">(</span><span class="st">"."</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>To install the tagged version from GitHub with the vignettes, run</p>
+<p>We can install fastRI 0.2.2 from GitHub with the vignettes using</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.2.1"</span>,</span>
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.2.2"</span>,</span>
 <span>                        build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>We renamed the package from <code>fastperm</code> to <code>fastRI</code>. Existing functions keep their original names, including <code><a href="reference/fastperm_spa_linear.html">fastRI::fastperm_spa_linear()</a></code>.</p>
-<p>The development version adds <code><a href="reference/exact_assignment_batches.html">exact_assignment_batches()</a></code>. To try it before the next release, install from a checkout containing this function. The v0.2.1 tag does not include it.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-a-method">Choosing a method<a class="anchor" aria-label="anchor" href="#choosing-a-method"></a>
