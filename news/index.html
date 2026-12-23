@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -19,6 +19,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-an-approximation.html">Choosing an approximation for a permutation p-value</a></li>
+    <li><a class="dropdown-item" href="../articles/exact-assignment-batches.html">Choosing a batch size for exact randomization tests</a></li>
     <li><a class="dropdown-item" href="../articles/mathematical-foundations.html">Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -34,9 +35,15 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/bowers-illinois-edu/fastRI/blob/v0.2.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/bowers-illinois-edu/fastRI/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="fastri-development-version">fastRI (development version)<a class="anchor" aria-label="anchor" href="#fastri-development-version"></a></h2>
+<ul><li>
+<code><a href="../reference/exact_assignment_batches.html">exact_assignment_batches()</a></code> lists every assignment once under complete or blocked randomization of individuals or whole clusters. Each column gives one assignment, including the observed assignment once in the full sequence. Name all arguments after <code>treatment</code>.</li>
+<li>The new vignette “Choosing a batch size for exact randomization tests” illustrates how to limit matrix size and combine results when the last batch is short.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.1" id="fastri-021">fastRI 0.2.1<a class="anchor" aria-label="anchor" href="#fastri-021"></a></h2>
 <ul><li>If you used complex numbers as block labels in <code>strata</code>, we recommend repeating your analysis with 0.2.1. In 0.2.0, fastRI could pool two blocks when R converted their distinct labels to the same text. fastRI now compares both the real and imaginary parts of each label.</li>

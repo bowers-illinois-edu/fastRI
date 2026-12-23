@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Fast Randomization Inference">
-<meta name="description" content="Draws binary treatment assignments for individuals or whole clusters under complete or blocked randomization. Replays supplied assignments in batches for user-defined statistics. Computes several treated sums of whole-number scores on the same draws in C++ without storing the assignment matrix. Enumerates their joint distribution under complete randomization. Computes exact one-sided permutation p-values and log probabilities for treated sums of fixed whole-number scores under complete or blocked randomization. Computes approximate permutation p-values for linear and quadratic statistics under the sharp null of no treatment effects using saddlepoint or Gaussian approximations.">
-<meta property="og:description" content="Draws binary treatment assignments for individuals or whole clusters under complete or blocked randomization. Replays supplied assignments in batches for user-defined statistics. Computes several treated sums of whole-number scores on the same draws in C++ without storing the assignment matrix. Enumerates their joint distribution under complete randomization. Computes exact one-sided permutation p-values and log probabilities for treated sums of fixed whole-number scores under complete or blocked randomization. Computes approximate permutation p-values for linear and quadratic statistics under the sharp null of no treatment effects using saddlepoint or Gaussian approximations.">
+<meta name="description" content="Draws or enumerates binary treatment assignments for individuals or whole clusters under complete or blocked randomization. Replays supplied assignments in batches for user-defined statistics. Computes several treated sums of whole-number scores on the same draws in C++ without storing the assignment matrix. Enumerates their joint distribution under complete randomization. Computes exact one-sided permutation p-values and log probabilities for treated sums of fixed whole-number scores under complete or blocked randomization. Computes approximate permutation p-values for linear and quadratic statistics under the sharp null of no treatment effects using saddlepoint or Gaussian approximations.">
+<meta property="og:description" content="Draws or enumerates binary treatment assignments for individuals or whole clusters under complete or blocked randomization. Replays supplied assignments in batches for user-defined statistics. Computes several treated sums of whole-number scores on the same draws in C++ without storing the assignment matrix. Enumerates their joint distribution under complete randomization. Computes exact one-sided permutation p-values and log probabilities for treated sums of fixed whole-number scores under complete or blocked randomization. Computes approximate permutation p-values for linear and quadratic statistics under the sharp null of no treatment effects using saddlepoint or Gaussian approximations.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">fastRI</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -35,6 +35,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="articles/choosing-an-approximation.html">Choosing an approximation for a permutation p-value</a></li>
+    <li><a class="dropdown-item" href="articles/exact-assignment-batches.html">Choosing a batch size for exact randomization tests</a></li>
     <li><a class="dropdown-item" href="articles/mathematical-foundations.html">Mathematical Foundations of the Quadratic-Form Permutation Saddlepoint</a></li>
   </ul>
 </li>
@@ -55,22 +56,24 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="fastri">fastRI<a class="anchor" aria-label="anchor" href="#fastri"></a>
 </h1></div>
-<p>fastRI draws binary treatment assignments under complete, blocked and cluster randomization. Researchers can evaluate their own statistics on the draws. Package authors can also use fastRI to compute several treated sums on the same assignments or approximate p-values for linear and quadratic statistics.</p>
+<p>fastRI draws or lists binary treatment assignments under complete, blocked and cluster randomization. Researchers can evaluate their own statistics on the assignments. Package authors can also use fastRI to compute several treated sums on the same assignments or approximate p-values for linear and quadratic statistics.</p>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>Version 0.2.1 requires R 4.1 or later and a C++ compiler to build from source. From a local checkout we can install with</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL .</span></code></pre></div>
+<p>Building fastRI from source requires R 4.1 or later and a C++ compiler. From the package directory, we can install the development version and its vignettes with</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_local</span><span class="op">(</span><span class="st">"."</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>To install the tagged version from GitHub with the vignettes, run</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.2.1"</span>,</span>
 <span>                        build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>We renamed the package from <code>fastperm</code> to <code>fastRI</code>. Existing functions keep their original names, including <code><a href="reference/fastperm_spa_linear.html">fastRI::fastperm_spa_linear()</a></code>.</p>
+<p>The development version adds <code><a href="reference/exact_assignment_batches.html">exact_assignment_batches()</a></code>. To try it before the next release, install from a checkout containing this function. The v0.2.1 tag does not include it.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-a-method">Choosing a method<a class="anchor" aria-label="anchor" href="#choosing-a-method"></a>
 </h2>
-<p>For a statistic such as a difference of variances, we can draw assignments in batches and compute the statistic on each column. For whole-number scores we can compute treated sums directly in C++ with <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code>. Under complete randomization we can also enumerate all subsets of the specified size with <code><a href="reference/exact_rank_sums.html">exact_rank_sums()</a></code>.</p>
+<p>For a statistic such as a difference of variances, we can draw assignments in batches and compute the statistic on each column. For a small experiment, <code><a href="reference/exact_assignment_batches.html">exact_assignment_batches()</a></code> lists every assignment once, including the observed one. Each call to the returned function supplies up to 1,024 columns by default. We pool results across batches, including a short final batch. For an example with schools of different sizes, see <code><a href="articles/exact-assignment-batches.html">vignette("exact-assignment-batches", package = "fastRI")</a></code>. For whole-number scores we can compute treated sums directly in C++ with <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code>. Under complete randomization we can also compute the treated sums for every assignment with <code><a href="reference/exact_rank_sums.html">exact_rank_sums()</a></code>.</p>
 <p><code><a href="reference/exact_linear_tail.html">exact_linear_tail()</a></code> computes an inclusive one-sided p-value for a single fixed whole-number score per unit under complete or blocked randomization. It conditions on the treated count in each block. Use <code>log.p = TRUE</code> for very small probabilities. The function stops if the unresolved sums exceed its state limit.</p>
 <p>In ten pairs with scores 0 and 1, suppose eight higher scorers receive treatment. Of 1,024 assignments, 45 tie the observed sum and 11 exceed it.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -109,6 +112,10 @@
 <th>What it does</th>
 </tr></thead>
 <tbody>
+<tr>
+<td><code><a href="reference/exact_assignment_batches.html">exact_assignment_batches()</a></code></td>
+<td>List every assignment once for individuals or whole clusters, with or without blocks</td>
+</tr>
 <tr>
 <td><code><a href="reference/exact_rank_sums.html">exact_rank_sums()</a></code></td>
 <td>Return treated sums for every assignment under complete randomization</td>
