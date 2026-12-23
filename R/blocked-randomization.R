@@ -97,6 +97,13 @@ check_design_vectors <- function(treatment, strata) {
 
 assignment_blocks <- function(treatment, strata) {
   check_design_vectors(treatment, strata)
+  # split(..., drop = TRUE) refactors the labels and drops rows in
+  # the explicit NA level. Use the stored codes to keep that block
+  # in level order. We already rejected missing codes above.
+  if (is.factor(strata) && anyNA(levels(strata))) {
+    strata <- unclass(strata)
+  }
+
   # split() converts numeric labels to text. Distinct IDs such as
   # 1e15 and 1e15 + 1 can then form a single block. Use integer
   # positions in numeric order to preserve existing seeded draws.
