@@ -9,26 +9,21 @@ p-values for linear and quadratic statistics.
 ## Installation
 
 Building fastRI from source requires R 4.1 or later and a C++ compiler.
-From the package directory, we can install the development version and
-its vignettes with
+From the package directory, we can install fastRI and its vignettes with
 
 ```r
 remotes::install_local(".", build_vignettes = TRUE)
 ```
 
-To install the tagged version from GitHub with the vignettes, run
+We can install fastRI 0.2.2 from GitHub with the vignettes using
 
 ```r
-remotes::install_github("bowers-illinois-edu/fastRI@v0.2.1",
+remotes::install_github("bowers-illinois-edu/fastRI@v0.2.2",
                         build_vignettes = TRUE)
 ```
 
 We renamed the package from `fastperm` to `fastRI`. Existing functions
 keep their original names, including `fastRI::fastperm_spa_linear()`.
-
-The development version adds `exact_assignment_batches()`. To try it
-before the next release, install from a checkout containing this
-function. The v0.2.1 tag does not include it.
 
 ## Choosing a method
 
