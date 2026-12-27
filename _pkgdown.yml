@@ -9,6 +9,9 @@ template:
 destination: pkgdown-site
 
 reference:
+- title: Randomization tests with a user-supplied statistic
+  contents:
+  - perm_test
 - title: Treatment assignments
   contents:
   - assignment_batches
