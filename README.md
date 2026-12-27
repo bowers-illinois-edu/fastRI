@@ -25,6 +25,30 @@ remotes::install_github("bowers-illinois-edu/fastRI@v0.2.2",
 We renamed the package from `fastperm` to `fastRI`. Existing functions
 keep their original names, including `fastRI::fastperm_spa_linear()`.
 
+## Testing with your own statistic
+
+The development version includes `perm_test()`. In this example we
+treat one person in each of two pairs. The function `difference`
+receives the same outcomes and a treatment vector for each assignment.
+
+```r
+y <- c(0, 1, 2, 4)
+z <- c(1, 0, 0, 1)
+pair <- c(1, 1, 2, 2)
+difference <- function(y, z) {
+  var(y[z == 1]) - var(y[z == 0])
+}
+difference(y, z)  # 15/2
+fastRI::perm_test(y, z, statistic = difference, strata = pair,
+                  method = "exact", alternative = "greater")$p.value  # 1/4
+```
+
+Only the observed assignment gives a difference as large as 15/2.
+For larger experiments we can use `method = "monte_carlo"` and
+specify `nperm` in advance. In either method we can supply a data
+frame of outcomes and covariates as `y`. The statistic must return
+one finite number using the same rule for every assignment.
+
 ## Choosing a method
 
 For a statistic such as a difference of variances, we can draw

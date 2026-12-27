@@ -6,6 +6,8 @@
 \alias{fastRI-package}
 \title{fastRI: Fast Randomization Inference}
 \description{
+Use \code{\link[=perm_test]{perm_test()}} for an exact or Monte Carlo test with a function
+of outcome data and a treatment vector.
 Use \code{\link[=exact_assignment_batches]{exact_assignment_batches()}} to list every possible assignment
 under complete or blocked randomization of individuals or whole
 clusters. For random draws use \code{\link[=complete_randomization_batches]{complete_randomization_batches()}},

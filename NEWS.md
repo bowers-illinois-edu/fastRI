@@ -1,3 +1,14 @@
+# fastRI 0.2.3
+
+* `perm_test()` computes an exact or Monte Carlo p-value for a
+  researcher-supplied statistic. Pass the outcome data and treatment
+  vector explicitly. The statistic receives one assignment at a time.
+  Both methods support complete and blocked randomization of individuals
+  or whole clusters. Two-sided tests require a reference value.
+* The assignment generators still retain blocks without treatment
+  variation. The new test stops and identifies such a block so the
+  researcher can check the design and input rows.
+
 # fastRI 0.2.2
 
 * If you used a factor with an explicit `NA` level in `strata`, for
