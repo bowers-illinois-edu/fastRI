@@ -1,5 +1,10 @@
 # Package index
 
+## Randomization tests with a user-supplied statistic
+
+- [`perm_test()`](https://bowers-illinois-edu.github.io/fastRI/reference/perm_test.md)
+  : Randomization test with a statistic supplied by the researcher
+
 ## Treatment assignments
 
 - [`assignment_batches()`](https://bowers-illinois-edu.github.io/fastRI/reference/assignment_batches.md)

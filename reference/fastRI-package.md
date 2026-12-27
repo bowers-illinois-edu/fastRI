@@ -1,6 +1,9 @@
 # fastRI: Fast Randomization Inference
 
 Use
+[`perm_test()`](https://bowers-illinois-edu.github.io/fastRI/reference/perm_test.md)
+for an exact or Monte Carlo test with a function of outcome data and a
+treatment vector. Use
 [`exact_assignment_batches()`](https://bowers-illinois-edu.github.io/fastRI/reference/exact_assignment_batches.md)
 to list every possible assignment under complete or blocked
 randomization of individuals or whole clusters. For random draws use
