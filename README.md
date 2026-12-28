@@ -15,10 +15,10 @@ From the package directory, we can install fastRI and its vignettes with
 remotes::install_local(".", build_vignettes = TRUE)
 ```
 
-We can install fastRI 0.2.2 from GitHub with the vignettes using
+We can install fastRI 0.2.3 from GitHub with the vignettes using
 
 ```r
-remotes::install_github("bowers-illinois-edu/fastRI@v0.2.2",
+remotes::install_github("bowers-illinois-edu/fastRI@v0.2.3",
                         build_vignettes = TRUE)
 ```
 
@@ -27,9 +27,11 @@ keep their original names, including `fastRI::fastperm_spa_linear()`.
 
 ## Testing with your own statistic
 
-The development version includes `perm_test()`. In this example we
-treat one person in each of two pairs. The function `difference`
-receives the same outcomes and a treatment vector for each assignment.
+With `perm_test()` we can test whether treatment changed anyone's
+outcome. Here we treat one person in each of two pairs. We compare
+the sample variance among treated people with the sample variance
+among controls. For each assignment fastRI calls `difference(y, z)`
+with the same outcomes `y` and the corresponding treatment vector `z`.
 
 ```r
 y <- c(0, 1, 2, 4)
@@ -43,7 +45,9 @@ fastRI::perm_test(y, z, statistic = difference, strata = pair,
                   method = "exact", alternative = "greater")$p.value  # 1/4
 ```
 
-Only the observed assignment gives a difference as large as 15/2.
+With one person treated per pair, we have four possible assignments.
+Only the observed assignment gives a difference as large as 15/2,
+so the upper-tail p-value is 1/4.
 For larger experiments we can use `method = "monte_carlo"` and
 specify `nperm` in advance. In either method we can supply a data
 frame of outcomes and covariates as `y`. The statistic must return
@@ -128,7 +132,8 @@ set.seed(719)
 
 All C++ samplers require `sample.kind = "Rejection"`.
 The assignment generators default to `"R"`. The default sampler
-for `sample_rank_sums()` is `"cpp"`.
+for `sample_rank_sums()` is `"cpp"`. For Monte Carlo tests, `perm_test()`
+uses `"cpp_rule"`.
 
 ## Reference
 
@@ -145,6 +150,7 @@ We credit the people behind the algorithms, code and comparisons in
 
 | Function | What it does |
 |---|---|
+| `perm_test()` | Compute an exact or Monte Carlo p-value for a statistic you supply |
 | `exact_assignment_batches()` | List every assignment once for individuals or whole clusters, with or without blocks |
 | `exact_rank_sums()` | Return treated sums for every assignment under complete randomization |
 | `sample_rank_sums()` | Compute several treated sums on the same random draws in C++ |
