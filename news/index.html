@@ -40,9 +40,10 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.3" id="fastri-023">fastRI 0.2.3<a class="anchor" aria-label="anchor" href="#fastri-023"></a></h2>
-<ul><li>
-<code><a href="../reference/perm_test.html">perm_test()</a></code> computes an exact or Monte Carlo p-value for a researcher-supplied statistic. Pass the outcome data and treatment vector explicitly. The statistic receives one assignment at a time. Both methods support complete and blocked randomization of individuals or whole clusters. Two-sided tests require a reference value.</li>
-<li>The assignment generators still retain blocks without treatment variation. The new test stops and identifies such a block so the researcher can check the design and input rows.</li>
+<ul><li>With <code><a href="../reference/perm_test.html">perm_test()</a></code> we can now compute an exact or Monte Carlo p-value for a statistic we supply. We pass the outcome data and the observed treatment vector separately. For each assignment fastRI calls our function with the outcome data and one treatment vector. We can use a vector, a matrix or a data frame for the outcome data.</li>
+<li>Both methods support complete and blocked randomization of individuals or whole clusters. For a two-sided test we specify the reference value in <code>center</code> independently of the observed assignment.</li>
+<li>With <code>method = "exact"</code>, fastRI includes the observed assignment once among all possible assignments. With <code>method = "monte_carlo"</code>, fastRI includes the observation once in addition to all <code>nperm</code> draws, even when we draw the observed assignment again.</li>
+<li>If everyone in a block received the same treatment, <code><a href="../reference/perm_test.html">perm_test()</a></code> stops and identifies the block so we can check the design and the input rows. The assignment generators still retain those blocks.</li>
 </ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.2" id="fastri-022">fastRI 0.2.2<a class="anchor" aria-label="anchor" href="#fastri-022"></a></h2>

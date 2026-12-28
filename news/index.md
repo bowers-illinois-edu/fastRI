@@ -2,15 +2,24 @@
 
 ## fastRI 0.2.3
 
-- [`perm_test()`](https://bowers-illinois-edu.github.io/fastRI/reference/perm_test.md)
-  computes an exact or Monte Carlo p-value for a researcher-supplied
-  statistic. Pass the outcome data and treatment vector explicitly. The
-  statistic receives one assignment at a time. Both methods support
-  complete and blocked randomization of individuals or whole clusters.
-  Two-sided tests require a reference value.
-- The assignment generators still retain blocks without treatment
-  variation. The new test stops and identifies such a block so the
-  researcher can check the design and input rows.
+- With
+  [`perm_test()`](https://bowers-illinois-edu.github.io/fastRI/reference/perm_test.md)
+  we can now compute an exact or Monte Carlo p-value for a statistic we
+  supply. We pass the outcome data and the observed treatment vector
+  separately. For each assignment fastRI calls our function with the
+  outcome data and one treatment vector. We can use a vector, a matrix
+  or a data frame for the outcome data.
+- Both methods support complete and blocked randomization of individuals
+  or whole clusters. For a two-sided test we specify the reference value
+  in `center` independently of the observed assignment.
+- With `method = "exact"`, fastRI includes the observed assignment once
+  among all possible assignments. With `method = "monte_carlo"`, fastRI
+  includes the observation once in addition to all `nperm` draws, even
+  when we draw the observed assignment again.
+- If everyone in a block received the same treatment,
+  [`perm_test()`](https://bowers-illinois-edu.github.io/fastRI/reference/perm_test.md)
+  stops and identifies the block so we can check the design and the
+  input rows. The assignment generators still retain those blocks.
 
 ## fastRI 0.2.2
 

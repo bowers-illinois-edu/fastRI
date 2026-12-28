@@ -63,16 +63,16 @@
 <p>Building fastRI from source requires R 4.1 or later and a C++ compiler. From the package directory, we can install fastRI and its vignettes with</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_local</span><span class="op">(</span><span class="st">"."</span>, build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>We can install fastRI 0.2.2 from GitHub with the vignettes using</p>
+<p>We can install fastRI 0.2.3 from GitHub with the vignettes using</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.2.2"</span>,</span>
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"bowers-illinois-edu/fastRI@v0.2.3"</span>,</span>
 <span>                        build_vignettes <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>We renamed the package from <code>fastperm</code> to <code>fastRI</code>. Existing functions keep their original names, including <code><a href="reference/fastperm_spa_linear.html">fastRI::fastperm_spa_linear()</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="testing-with-your-own-statistic">Testing with your own statistic<a class="anchor" aria-label="anchor" href="#testing-with-your-own-statistic"></a>
 </h2>
-<p>The development version includes <code><a href="reference/perm_test.html">perm_test()</a></code>. In this example we treat one person in each of two pairs. The function <code>difference</code> receives the same outcomes and a treatment vector for each assignment.</p>
+<p>With <code><a href="reference/perm_test.html">perm_test()</a></code> we can test whether treatment changed anyone’s outcome. Here we treat one person in each of two pairs. We compare the sample variance among treated people with the sample variance among controls. For each assignment fastRI calls <code>difference(y, z)</code> with the same outcomes <code>y</code> and the corresponding treatment vector <code>z</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">0</span>, <span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span></span>
@@ -83,7 +83,7 @@
 <span><span class="fu">difference</span><span class="op">(</span><span class="va">y</span>, <span class="va">z</span><span class="op">)</span>  <span class="co"># 15/2</span></span>
 <span><span class="fu">fastRI</span><span class="fu">::</span><span class="fu"><a href="reference/perm_test.html">perm_test</a></span><span class="op">(</span><span class="va">y</span>, <span class="va">z</span>, statistic <span class="op">=</span> <span class="va">difference</span>, strata <span class="op">=</span> <span class="va">pair</span>,</span>
 <span>                  method <span class="op">=</span> <span class="st">"exact"</span>, alternative <span class="op">=</span> <span class="st">"greater"</span><span class="op">)</span><span class="op">$</span><span class="va">p.value</span>  <span class="co"># 1/4</span></span></code></pre></div>
-<p>Only the observed assignment gives a difference as large as 15/2. For larger experiments we can use <code>method = "monte_carlo"</code> and specify <code>nperm</code> in advance. In either method we can supply a data frame of outcomes and covariates as <code>y</code>. The statistic must return one finite number using the same rule for every assignment.</p>
+<p>With one person treated per pair, we have four possible assignments. Only the observed assignment gives a difference as large as 15/2, so the upper-tail p-value is 1/4. For larger experiments we can use <code>method = "monte_carlo"</code> and specify <code>nperm</code> in advance. In either method we can supply a data frame of outcomes and covariates as <code>y</code>. The statistic must return one finite number using the same rule for every assignment.</p>
 </div>
 <div class="section level2">
 <h2 id="choosing-a-method">Choosing a method<a class="anchor" aria-label="anchor" href="#choosing-a-method"></a>
@@ -110,7 +110,7 @@
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">RNGkind</a></span><span class="op">(</span><span class="st">"L'Ecuyer-CMRG"</span>, <span class="st">"Inversion"</span>, <span class="st">"Rejection"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">719</span><span class="op">)</span></span></code></pre></div>
-<p>All C++ samplers require <code>sample.kind = "Rejection"</code>. The assignment generators default to <code>"R"</code>. The default sampler for <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code> is <code>"cpp"</code>.</p>
+<p>All C++ samplers require <code>sample.kind = "Rejection"</code>. The assignment generators default to <code>"R"</code>. The default sampler for <code><a href="reference/sample_rank_sums.html">sample_rank_sums()</a></code> is <code>"cpp"</code>. For Monte Carlo tests, <code><a href="reference/perm_test.html">perm_test()</a></code> uses <code>"cpp_rule"</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="reference">Reference<a class="anchor" aria-label="anchor" href="#reference"></a>
@@ -127,6 +127,10 @@
 <th>What it does</th>
 </tr></thead>
 <tbody>
+<tr>
+<td><code><a href="reference/perm_test.html">perm_test()</a></code></td>
+<td>Compute an exact or Monte Carlo p-value for a statistic you supply</td>
+</tr>
 <tr>
 <td><code><a href="reference/exact_assignment_batches.html">exact_assignment_batches()</a></code></td>
 <td>List every assignment once for individuals or whole clusters, with or without blocks</td>
